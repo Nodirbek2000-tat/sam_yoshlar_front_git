@@ -11,8 +11,9 @@ import { getBusinesses } from "@/lib/api";
 
 export const metadata: Metadata = {
     alternates: { canonical: "/tadbirkorlar" },
-    title: "Tadbirkorlar",
-    description: "Yoshlarning bizneslari: nima qilishadi, rasmlari va aloqasi.",
+    title: { absolute: "Samarqand yosh tadbirkorlari — bizneslar katalogi" },
+    description:
+        "Samarqand viloyati yosh tadbirkorlarining bizneslari: soha, manzil, rasmlar va aloqa. Mahalliy ishlab chiqaruvchi va xizmatlarni toping.",
 };
 
 /** Backenddagi `DirectoryPagination.page_size` bilan bir xil */

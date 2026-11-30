@@ -11,7 +11,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ApiError, getNews, getNewsList } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { IMAGE_SIZES } from "@/lib/image";
-import { newsArticleSchema, shareMetadata } from "@/lib/seo";
+import { breadcrumbSchema, newsArticleSchema, shareMetadata } from "@/lib/seo";
 import { toneClass } from "@/lib/tone";
 
 /**
@@ -63,6 +63,12 @@ export default async function NewsDetailPage({ params }: PageProps<"/yangiliklar
     return (
         <article className={toneClass(item.category)}>
             <JsonLd data={newsArticleSchema(item)} />
+            <JsonLd
+                data={breadcrumbSchema([
+                    { name: "Yangiliklar", path: "/yangiliklar" },
+                    { name: item.title, path: `/yangiliklar/${item.slug}` },
+                ])}
+            />
             <header className="relative overflow-hidden border-b border-line">
                 <div
                     className="pointer-events-none absolute inset-0 opacity-[0.15]"

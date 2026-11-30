@@ -13,7 +13,7 @@ import { formatNumber } from "@/lib/format";
 
 export const metadata: Metadata = {
     alternates: { canonical: "/startuplar-ofisi" },
-    title: "Samarqand startuplar ofisi",
+    title: { absolute: "Samarqand startuplar ofisi — yosh startapchilar va loyihalar" },
     description:
         "Samarqand viloyati startuplar ofisi reestridagi yosh startaplar: loyiha, asoschi, soha va bosqich. Asoschi bilan Telegram orqali bog'laning.",
 };

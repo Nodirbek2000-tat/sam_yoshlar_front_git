@@ -11,8 +11,9 @@ import type { Event } from "@/lib/types";
 
 export const metadata: Metadata = {
     alternates: { canonical: "/tadbirlar" },
-    title: "Tadbirlar",
-    description: "Trening, forum va uchrashuvlar. Bir bosishda ro'yxatdan o'ting.",
+    title: { absolute: "Samarqanddagi yoshlar tadbirlari — trening, forum, uchrashuv" },
+    description:
+        "Samarqand yoshlari uchun trening, forum, tanlov va uchrashuvlar. Sanasi, joyi va bo'sh o'rinlarni ko'ring, bir bosishda ro'yxatdan o'ting.",
 };
 
 const FILTERS = [

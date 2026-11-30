@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { apiFetch } from "@/lib/api";
+import { businessPath, officeStartupPath, startupPath } from "@/lib/links";
 import { SITE_URL } from "@/lib/seo";
 import type {
     Announcement,
@@ -94,7 +95,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...pages,
         ...news.map((item) => entry(`/yangiliklar/${item.slug}`, item.published_at, 0.8, "monthly")),
         ...events.map((item) => entry(`/tadbirlar/${item.slug}`, item.starts_at, 0.7, "weekly")),
-        ...office.map((item) => entry(`/startuplar-ofisi/${item.id}`, item.created_at, 0.6, "monthly")),
+        ...office.map((item) => entry(officeStartupPath(item), item.created_at, 0.6, "monthly")),
         ...laureates.map((item) => entry(`/mirzo-ulugbek-vorislari/${item.id}`, undefined, 0.6, "monthly")),
         ...polls.map((item) => entry(`/sorovnomalar/${item.slug}`, item.created_at, 0.8, "daily")),
         ...announcements.map((item) =>
@@ -103,9 +104,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...initiatives.map((item) =>
             entry(`/tashabbuslar/${item.id}`, item.created_at, 0.6, "weekly"),
         ),
-        ...startups.map((item) => entry(`/startaplar/${item.id}`, item.created_at, 0.6, "monthly")),
+        ...startups.map((item) => entry(startupPath(item), item.created_at, 0.6, "monthly")),
         ...businesses.map((item) =>
-            entry(`/tadbirkorlar/${item.id}`, item.created_at, 0.6, "monthly"),
+            entry(businessPath(item), item.created_at, 0.6, "monthly"),
         ),
         ...peers.map((item) => entry(`/tengdoshlar/${item.id}`, item.created_at, 0.6, "monthly")),
     ];

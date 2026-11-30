@@ -9,6 +9,7 @@ import { EmptyState, Flash, INPUT, PanelHeader } from "@/components/panel/ui";
 import { UserDrawer } from "@/components/panel/user-drawer";
 import { cn } from "@/lib/cn";
 import { formatNumber, formatShortDate } from "@/lib/format";
+import { startupPath } from "@/lib/links";
 import type { OfferPerson, OfferStatus, ReceivedOffer } from "@/lib/types";
 
 /**
@@ -242,7 +243,7 @@ export function OffersPanel({
                                 <div className="min-w-0 flex-1 basis-56">
                                     <p className="text-[11px] uppercase tracking-[0.08em] text-faint">Startap</p>
                                     <a
-                                        href={`/startaplar/${offer.startup.id}`}
+                                        href={startupPath(offer.startup)}
                                         target="_blank"
                                         rel="noreferrer"
                                         className="mt-0.5 inline-flex max-w-full items-center gap-1.5 text-[14.5px] font-medium transition-colors hover:text-accent-text"

@@ -10,6 +10,7 @@ import { Icon } from "@/components/icon";
 import { Img } from "@/components/img";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/format";
+import { startupPath } from "@/lib/links";
 import type { MyOffers, OfferStatus, ReceivedOffer, SentOffer } from "@/lib/types";
 import { notifySessionChanged } from "@/lib/use-session-user";
 
@@ -235,7 +236,7 @@ function ReceivedCard({
                     <p className="text-[15px] font-semibold leading-snug">{name}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[12.5px] text-faint">
                         <Link
-                            href={`/startaplar/${offer.startup.id}`}
+                            href={startupPath(offer.startup)}
                             className="inline-flex items-center gap-1 text-muted transition-colors hover:text-text"
                         >
                             <Icon name="rocket" size={12} />
@@ -371,7 +372,7 @@ function SentRow({ offer }: { offer: SentOffer }) {
 
             <div className="min-w-0 flex-1">
                 <Link
-                    href={`/startaplar/${offer.startup.id}`}
+                    href={startupPath(offer.startup)}
                     className="block truncate text-[14.5px] font-medium transition-colors hover:text-accent-text"
                 >
                     {offer.startup.name}

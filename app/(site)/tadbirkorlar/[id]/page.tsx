@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { CategoryIcon } from "@/components/category-icon";
 import { LogoDownload } from "@/components/directory/logo-download";
@@ -8,14 +8,19 @@ import { PhotoGallery } from "@/components/directory/photo-gallery";
 import { Icon, type IconName } from "@/components/icon";
 import { Img } from "@/components/img";
 import { Reveal } from "@/components/motion-primitives";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ApiError, getBusiness } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { IMAGE_SIZES } from "@/lib/image";
-import { shareMetadata } from "@/lib/seo";
+import { businessPath, idFromParam } from "@/lib/links";
+import { breadcrumbSchema, businessSchema, shareMetadata } from "@/lib/seo";
 import { toneClass } from "@/lib/tone";
 import type { PublicBusinessDetail } from "@/lib/types";
 
-async function load(id: string) {
+/** Manzil `7-non-sexi` yoki eski `7` ko'rinishida — raqami bo'yicha olinadi. */
+async function load(param: string) {
+    const id = idFromParam(param);
+    if (!id) return null;
     try {
         return await getBusiness(id);
     } catch (error) {
@@ -41,21 +46,33 @@ export async function generateMetadata({
     const business = await load((await params).id);
     if (!business) return { title: "Tadbirkor" };
     return shareMetadata({
-        title: business.name,
+        title: `${business.name} — ${business.sphere_display}, Samarqand`,
         description: business.description,
         image: business.cover_url ?? business.logo_url,
-        path: `/tadbirkorlar/${business.id}`,
+        path: businessPath(business),
     });
 }
 
 export default async function BusinessPage({ params }: PageProps<"/tadbirkorlar/[id]">) {
-    const business = await load((await params).id);
+    const { id } = await params;
+    const business = await load(id);
     if (!business) notFound();
+
+    // Eski `/tadbirkorlar/7` yoki nomi o'zgargan manzil — yagona to'g'risiga (308)
+    const path = businessPath(business);
+    if (`/tadbirkorlar/${id}` !== path) permanentRedirect(path);
 
     const place = [business.region_display, business.district].filter(Boolean).join(", ");
 
     return (
         <article className={toneClass(business.sphere_icon)}>
+            <JsonLd data={businessSchema(business)} />
+            <JsonLd
+                data={breadcrumbSchema([
+                    { name: "Tadbirkorlar", path: "/tadbirkorlar" },
+                    { name: business.name, path },
+                ])}
+            />
             {/* Muqova */}
             <div className="container-page pt-8 md:pt-10">
                 <Link

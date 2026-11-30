@@ -1,20 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { CategoryIcon } from "@/components/category-icon";
 import { STAGE_TONE } from "@/components/directory/cards";
+import { LogoDownload } from "@/components/directory/logo-download";
 import { Icon } from "@/components/icon";
 import { Img } from "@/components/img";
 import { Reveal } from "@/components/motion-primitives";
 import { InvestButton } from "@/components/offers/invest-button";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ApiError, getStartup } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
-import { shareMetadata } from "@/lib/seo";
+import { idFromParam, startupPath } from "@/lib/links";
+import { breadcrumbSchema, shareMetadata, startupSchema } from "@/lib/seo";
 import { toneClass } from "@/lib/tone";
 
-async function load(id: string) {
+/** Manzil `15-agro-dron` yoki eski `15` ko'rinishida — raqami bo'yicha olinadi. */
+async function load(param: string) {
+    const id = idFromParam(param);
+    if (!id) return null;
     try {
         return await getStartup(id);
     } catch (error) {
@@ -40,10 +46,10 @@ export async function generateMetadata({
     const startup = await load((await params).id);
     if (!startup) return { title: "Startap" };
     return shareMetadata({
-        title: startup.name,
+        title: `${startup.name} — ${startup.sphere_display} startapi`,
         description: startup.about,
         image: startup.logo_url,
-        path: `/startaplar/${startup.id}`,
+        path: startupPath(startup),
     });
 }
 
@@ -56,14 +62,26 @@ const STAGES = [
 ];
 
 export default async function StartupPage({ params }: PageProps<"/startaplar/[id]">) {
-    const startup = await load((await params).id);
+    const { id } = await params;
+    const startup = await load(id);
     if (!startup) notFound();
+
+    // Eski `/startaplar/15` yoki nomi o'zgargan manzil — yagona to'g'risiga (308)
+    const path = startupPath(startup);
+    if (`/startaplar/${id}` !== path) permanentRedirect(path);
 
     const current = STAGES.findIndex((stage) => stage.value === startup.stage);
     const investment = formatMoney(startup.needed_investment);
 
     return (
         <article className={toneClass(startup.sphere_icon)}>
+            <JsonLd data={startupSchema(startup)} />
+            <JsonLd
+                data={breadcrumbSchema([
+                    { name: "Startaplar", path: "/startaplar" },
+                    { name: startup.name, path },
+                ])}
+            />
             <section className="relative overflow-hidden border-b border-line">
                 <div aria-hidden className="aurora" />
                 <div className="container-page relative py-10 md:py-14">
@@ -80,8 +98,13 @@ export default async function StartupPage({ params }: PageProps<"/startaplar/[id
                     </Link>
 
                     <Reveal className="mt-7 flex flex-wrap items-center gap-5">
-                        <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-tone-line bg-page text-tone-text shadow-sm">
-                            {startup.logo_url ? (
+                        {startup.logo_url ? (
+                            // Logotip ustiga bosilsa — startap nomi bilan yuklab olinadi
+                            <LogoDownload
+                                src={startup.logo_url}
+                                name={startup.name}
+                                className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-tone-line bg-page shadow-sm"
+                            >
                                 <Img
                                     src={startup.logo_url}
                                     alt={startup.name}
@@ -90,10 +113,12 @@ export default async function StartupPage({ params }: PageProps<"/startaplar/[id
                                     priority
                                     className="size-full object-cover"
                                 />
-                            ) : (
+                            </LogoDownload>
+                        ) : (
+                            <span className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-3xl border border-tone-line bg-page text-tone-text shadow-sm">
                                 <CategoryIcon slug={startup.sphere_icon} size={38} />
-                            )}
-                        </span>
+                            </span>
+                        )}
 
                         <div className="min-w-0">
                             <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { Img } from "@/components/img";
 import { cn } from "@/lib/cn";
+import { officeStartupPath } from "@/lib/links";
 import { toneClass } from "@/lib/tone";
 import type { OfficeStartup } from "@/lib/types";
 
@@ -155,7 +156,7 @@ export function OfficeCard({ item }: { item: OfficeStartup }) {
 
     return (
         <Link
-            href={`/startuplar-ofisi/${item.id}`}
+            href={officeStartupPath(item)}
             className={cn(
                 toneClass(sphere.tone),
                 "cv-card group relative flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-raised transition-[translate,border-color,box-shadow] duration-300 hover:-translate-y-1 hover:border-tone-line hover:shadow-[0_22px_44px_-26px_var(--tone)]",

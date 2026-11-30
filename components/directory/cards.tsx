@@ -7,6 +7,7 @@ import { Img } from "@/components/img";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
 import { IMAGE_SIZES } from "@/lib/image";
+import { businessPath, startupPath } from "@/lib/links";
 import { toneClass } from "@/lib/tone";
 import type { PublicBusiness, PublicStartup } from "@/lib/types";
 
@@ -56,7 +57,7 @@ function Logo({
 export function BusinessCard({ business }: { business: PublicBusiness }) {
     return (
         <Link
-            href={`/tadbirkorlar/${business.id}`}
+            href={businessPath(business)}
             className={cn(
                 toneClass(business.sphere_icon),
                 "group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-raised transition-all duration-300 hover:-translate-y-1 hover:border-tone-line hover:shadow-[0_18px_40px_-22px_var(--tone)]",
@@ -135,7 +136,7 @@ export function StartupCard({ startup }: { startup: PublicStartup }) {
 
     return (
         <Link
-            href={`/startaplar/${startup.id}`}
+            href={startupPath(startup)}
             className={cn(
                 toneClass(startup.sphere_icon),
                 "group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-raised p-5 transition-all duration-300 hover:-translate-y-1 hover:border-tone-line hover:shadow-[0_18px_40px_-22px_var(--tone)]",

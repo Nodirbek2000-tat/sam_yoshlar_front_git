@@ -1,0 +1,206 @@
+/* Bosh sahifadagi tumanlar xaritasi — faqat kompozitor animatsiyalari (transform, opacity). */
+
+.map {
+    /* G'arbdan sharqqa: yashil → binafsha (avvalgi Registon ranglari) */
+    --dm-west: oklch(68% 0.15 165);
+    --dm-east: oklch(62% 0.18 290);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.area,
+.lift,
+.depth path,
+.spike,
+.capital {
+    --c: color-mix(in oklab, var(--dm-west), var(--dm-east) calc(var(--x, 0.5) * 100%));
+}
+
+/* ------------------------------------------------------------ plita */
+
+.glowStop {
+    stop-color: color-mix(in oklab, var(--dm-west), var(--dm-east) 50%);
+    stop-opacity: 0.28;
+}
+
+/* Chekka — butunlay so'nadi (CSS atributdan kuchli, shuning uchun shu yerda) */
+.glowEdge {
+    stop-color: color-mix(in oklab, var(--dm-west), var(--dm-east) 50%);
+    stop-opacity: 0;
+}
+
+.glow {
+    animation: dm-fade 1.2s ease both;
+}
+
+/* Yon devor: tumanning o'z rangi, lekin to'qroq (yorug' rejimda — yumshoqroq) */
+.depth path {
+    fill: color-mix(in oklab, var(--c) 62%, #1e293b);
+    stroke: color-mix(in oklab, var(--c) 50%, #1e293b);
+    stroke-width: 1;
+    stroke-linejoin: round;
+}
+
+:global(.dark) .depth path {
+    fill: color-mix(in oklab, var(--c) 42%, #05070d);
+    stroke: color-mix(in oklab, var(--c) 30%, #05070d);
+}
+
+.depth {
+    pointer-events: none;
+    animation: dm-fade 0.9s ease both;
+}
+
+.area {
+    /* Tumanda odam qancha ko'p bo'lsa (--k → 1), rang shuncha to'q; bo'shi ham ko'rinib tursin */
+    fill: color-mix(in oklab, var(--c) calc(40% + var(--k, 0) * 45%), var(--page));
+    stroke: color-mix(in oklab, var(--page) 70%, var(--c));
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    cursor: pointer;
+    outline: none;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+        opacity 0.3s ease,
+        fill 0.3s ease;
+    animation: dm-in 0.8s var(--ease) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.area:hover,
+.area[data-on] {
+    fill: color-mix(in oklab, var(--c) 92%, var(--page));
+}
+
+/* Bittasi tanlansa — qolganlari xiralashadi */
+svg[data-active] .area:not([data-on]),
+svg[data-active] .spike:not([data-on]) {
+    opacity: 0.4;
+}
+
+.lift {
+    fill: color-mix(in oklab, var(--c) 96%, white);
+    stroke: color-mix(in oklab, var(--c) 40%, white);
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: translateY(-9px) scale(1.04);
+    filter: drop-shadow(0 14px 12px color-mix(in oklab, var(--c) 55%, transparent));
+    animation: dm-lift 0.42s var(--ease) both;
+}
+
+/* ---------------------------------------------------------- ustunlar */
+
+.spike {
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    transition: opacity 0.3s ease;
+    animation: dm-grow 1s var(--ease) both;
+    animation-delay: calc(0.45s + var(--i, 0) * 55ms);
+}
+
+.spike path {
+    fill: color-mix(in oklab, var(--c) 55%, transparent);
+    stroke: color-mix(in oklab, var(--c) 70%, white);
+    stroke-width: 0.8;
+    stroke-linejoin: round;
+}
+
+.tip {
+    fill: color-mix(in oklab, var(--c) 40%, white);
+}
+
+.spike[data-on] {
+    filter: drop-shadow(0 0 6px var(--c));
+}
+
+.spike[data-on] path {
+    fill: color-mix(in oklab, var(--c) 85%, white);
+}
+
+.dot {
+    fill: var(--page);
+    stroke: color-mix(in oklab, var(--text) 45%, transparent);
+    stroke-width: 1;
+    pointer-events: none;
+    animation: dm-fade 0.6s ease both;
+    animation-delay: 0.7s;
+}
+
+/* ---------------------------------------------------- viloyat markazi */
+
+.ring {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.6;
+    pointer-events: none;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: dm-pulse 2.4s ease-out infinite;
+}
+
+/* --------------------------------------------------------------- oyna */
+
+.card {
+    transition:
+        left 0.45s var(--ease),
+        top 0.45s var(--ease),
+        transform 0.45s var(--ease);
+    animation: dm-fade 0.5s ease both;
+    animation-delay: 0.9s;
+}
+
+@keyframes dm-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+    }
+}
+
+@keyframes dm-lift {
+    from {
+        transform: none;
+        filter: drop-shadow(0 0 0 transparent);
+    }
+}
+
+@keyframes dm-grow {
+    from {
+        transform: scaleY(0);
+        opacity: 0;
+    }
+}
+
+@keyframes dm-pulse {
+    from {
+        transform: scale(0.35);
+        opacity: 0.95;
+    }
+    to {
+        transform: scale(2.6);
+        opacity: 0;
+    }
+}
+
+@keyframes dm-fade {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .area,
+    .lift,
+    .depth,
+    .glow,
+    .spike,
+    .dot,
+    .ring,
+    .card {
+        animation: none;
+        transition: none;
+    }
+}

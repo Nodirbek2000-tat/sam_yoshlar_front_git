@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icon";
 import { Img } from "@/components/img";
 import { PageHero } from "@/components/page-hero";
+import { Pager, pageParam } from "@/components/pager";
 import { Stagger, StaggerItem } from "@/components/motion-primitives";
 import { getNewsList } from "@/lib/api";
 import { formatDate } from "@/lib/format";
@@ -11,19 +12,36 @@ import { IMAGE_SIZES } from "@/lib/image";
 import { toneClass } from "@/lib/tone";
 import type { News } from "@/lib/types";
 
-export const metadata: Metadata = {
-    alternates: { canonical: "/yangiliklar" },
-    title: "Yangiliklar",
-    description: "Samarqand yoshlari hayotidan xabarlar: tadbirlar, uchrashuvlar va yutuqlar.",
-};
+/**
+ * Har sahifa o'z manzili bilan: `/yangiliklar?sahifa=2` ham alohida indekslanadi,
+ * aks holda Google eski xabarlarga ro'yxat orqali yetib bormaydi.
+ */
+export async function generateMetadata({ searchParams }: PageProps<"/yangiliklar">): Promise<Metadata> {
+    const current = pageParam((await searchParams).sahifa);
+    const suffix = current > 1 ? ` — ${current}-sahifa` : "";
+    return {
+        alternates: { canonical: current > 1 ? `/yangiliklar?sahifa=${current}` : "/yangiliklar" },
+        title: { absolute: `Samarqand yoshlari yangiliklari${suffix}` },
+        description:
+            "Samarqand viloyati yoshlari hayotidan eng so'nggi yangiliklar: tadbirlar, grantlar, tanlovlar, startaplar va yutuqlar. Har kuni yangilanadi.",
+    };
+}
+
+/** Backend bir sahifada shuncha xabar beradi (`PAGE_SIZE` — config/settings.py) */
+const PAGE_SIZE = 12;
 
 /** Xabarlar oddiy ketma-ketlikda turadi — kategoriya bo'yicha ajratilmaydi. */
-export default async function NewsPage() {
-    const page = await getNewsList().catch(() => null);
-    const items = page?.results ?? [];
+export default async function NewsPage({ searchParams }: PageProps<"/yangiliklar">) {
+    const params = await searchParams;
+    const current = pageParam(params.sahifa);
 
-    // Birinchi xabar katta karta bo'lib chiqadi
-    const [lead, ...rest] = items;
+    const page = await getNewsList({ page: current > 1 ? current : undefined }).catch(() => null);
+    const items = page?.results ?? [];
+    const pages = Math.ceil((page?.count ?? 0) / PAGE_SIZE);
+
+    // Birinchi sahifadagi eng so'nggi xabar katta karta bo'lib chiqadi
+    const lead = current === 1 ? items[0] : undefined;
+    const rest = current === 1 ? items.slice(1) : items;
 
     return (
         <>
@@ -43,7 +61,7 @@ export default async function NewsPage() {
                         {lead && <LeadCard item={lead} />}
 
                         {rest.length > 0 && (
-                            <Stagger className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                            <Stagger className={`${lead ? "mt-5" : ""} grid gap-5 sm:grid-cols-2 lg:grid-cols-3`}>
                                 {rest.map((item) => (
                                     <StaggerItem key={item.id}>
                                         <NewsCard item={item} />
@@ -51,6 +69,12 @@ export default async function NewsPage() {
                                 ))}
                             </Stagger>
                         )}
+
+                        <Pager
+                            page={current}
+                            pages={pages}
+                            href={(next) => (next > 1 ? `/yangiliklar?sahifa=${next}` : "/yangiliklar")}
+                        />
                     </>
                 ) : (
                     <div className="rounded-2xl border border-dashed border-line py-20 text-center">

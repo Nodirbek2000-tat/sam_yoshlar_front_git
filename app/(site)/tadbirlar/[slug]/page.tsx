@@ -10,7 +10,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { ApiError, apiFetch } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/format";
 import { IMAGE_SIZES } from "@/lib/image";
-import { eventSchema, shareMetadata } from "@/lib/seo";
+import { breadcrumbSchema, eventSchema, shareMetadata } from "@/lib/seo";
 import { getAccessToken, getCurrentUser } from "@/lib/session";
 import { toneClass } from "@/lib/tone";
 import type { Event } from "@/lib/types";
@@ -53,6 +53,12 @@ export default async function EventPage({ params }: PageProps<"/tadbirlar/[slug]
     return (
         <article className={toneClass(event.slug)}>
             <JsonLd data={eventSchema(event)} />
+            <JsonLd
+                data={breadcrumbSchema([
+                    { name: "Tadbirlar", path: "/tadbirlar" },
+                    { name: event.title, path: `/tadbirlar/${event.slug}` },
+                ])}
+            />
             <header className="relative overflow-hidden border-b border-line">
                 <div
                     className="pointer-events-none absolute inset-0 opacity-[0.16]"

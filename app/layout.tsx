@@ -30,6 +30,12 @@ export const metadata: Metadata = {
     },
     description:
         "Samarqand yoshlari uchun yagona platforma: yangiliklar, tadbirlar, grantlar, startaplar va tadbirkorlar. G'oyangizni bildiring, ovoz bering, imkoniyatdan foydalaning.",
+    // Google Search Console va Yandex Webmaster saytni shu kod orqali tasdiqlaydi.
+    // Qiymat `.env` dan (GOOGLE_SITE_VERIFICATION, YANDEX_VERIFICATION); bo'sh bo'lsa teg chiqmaydi.
+    verification: {
+        google: process.env.GOOGLE_SITE_VERIFICATION || undefined,
+        yandex: process.env.YANDEX_VERIFICATION || undefined,
+    },
     openGraph: {
         type: "website",
         locale: "uz_UZ",

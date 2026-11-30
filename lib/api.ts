@@ -10,6 +10,7 @@ import type {
     Announcement,
     Direction,
     DirectoryPage,
+    DistrictMapData,
     Event,
     Initiative,
     News,
@@ -121,6 +122,9 @@ export async function apiFetch<T>(
    -------------------------------------------------------------------------- */
 
 /** Bosh sahifa — hamma bo'limdan parcha, bitta so'rovda. */
+/** Bosh sahifadagi xarita: tumanlar kesimida yoshlar va startaplar (backend 10 daqiqa keshlaydi). */
+export const getDistrictMap = () => apiFetch<DistrictMapData>("/hududlar/", { revalidate: 600 });
+
 export const getOverview = () =>
     apiFetch<Overview>("/overview/", {
         revalidate: 60,

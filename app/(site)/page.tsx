@@ -30,7 +30,7 @@ import { Img } from "@/components/img";
 import { CountUp } from "@/components/motion-primitives";
 import { JsonLd } from "@/components/seo/json-ld";
 import { Words } from "@/components/words";
-import { getDirections, getFundedStartups, getOverview } from "@/lib/api";
+import { getDirections, getDistrictMap, getFundedStartups, getOverview } from "@/lib/api";
 import { dayAndMonth, formatNumber, formatShortDate } from "@/lib/format";
 import { IMAGE_SIZES } from "@/lib/image";
 import { organizationSchema, websiteSchema } from "@/lib/seo";
@@ -40,7 +40,7 @@ import type { Overview } from "@/lib/types";
 /**
  * Bosh sahifa — aylantirilganda «hikoya» bo'lib ochiladi.
  *
- *   Ochilish      nuqtalardan yig'iladigan Registon
+ *   Ochilish      Samarqand viloyati xaritasi — tumanlarda yoshlar va startaplar
  *   Maqsad        matn o'qilgan sari to'ladi, to'rt tamoyil
  *   Raqamlarda    bo'lim joyida turadi — raqam va nuqtalar shakli almashadi
  *   Yo'nalishlar  ro'yxat yurganda faol yo'nalish yonadi
@@ -188,10 +188,11 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-    const [data, directions, funded] = await Promise.all([
+    const [data, directions, funded, districts] = await Promise.all([
         getOverview().catch((): Overview | null => null),
         getDirections().catch(() => []),
         getFundedStartups().catch(() => null),
+        getDistrictMap().catch(() => null),
     ]);
 
     const stats = data?.stats;
@@ -265,7 +266,7 @@ export default async function HomePage() {
             {funded && <FundedStartups data={funded} />}
 
             {/* ================= OCHILISH ================= */}
-            <HeroStage>
+            <HeroStage districts={districts}>
                 {stats && (
                     <div className="relative border-t border-line bg-page/60 backdrop-blur">
                         <div className="container-page">

@@ -3,15 +3,16 @@
 import { ArrowRight } from "lucide-react";
 import { Fragment, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
+import { DistrictMap } from "@/components/home/district-map";
 import { MagneticLink } from "@/components/home/interactive";
-import { ParticleField } from "@/components/home/particle-field";
+import type { DistrictMapData } from "@/lib/types";
 
 /**
  * Bosh sahifaning ochilish sahnasi.
  *
- * Chapda — sarlavha harf-harf chiqadi, o'ngda — nuqtalardan yig'iladigan
- * Registon: sahifa ochilganda sochilgan nuqtalar shaklga keladi, sichqoncha
- * yaqinlashsa tarqaladi. Orqada yog'du kursor ortidan yuradi.
+ * Chapda — sarlavha harf-harf chiqadi, o'ngda — Samarqand viloyati xaritasi
+ * tumanlar kesimida: tuman ustiga borilsa undagi yoshlar va startaplar soni
+ * chiqadi. Orqada yog'du kursor ortidan yuradi.
  *
  * Matn animatsiyasi CSS'da (`globals.css` → «Bosh sahifaning ochilishi»):
  * JS kutmasdan birinchi kadrdan boshlanadi — sekin telefonda ham sarlavha
@@ -39,7 +40,14 @@ function SplitChars({ text }: { text: string }) {
     ));
 }
 
-export function HeroStage({ children }: { children?: ReactNode }) {
+export function HeroStage({
+    districts = null,
+    children,
+}: {
+    /** Xarita uchun sonlar; API javob bermasa ham xarita chiziladi, faqat sonlarsiz */
+    districts?: DistrictMapData | null;
+    children?: ReactNode;
+}) {
     // Yog'du kursor ortidan yuradi — kadrga bir marta, React qayta chizilmaydi
     const frame = useRef(0);
 
@@ -71,7 +79,7 @@ export function HeroStage({ children }: { children?: ReactNode }) {
                 <div className="absolute inset-0 bg-[radial-gradient(560px_circle_at_var(--mx,72%)_var(--my,34%),color-mix(in_oklab,var(--accent)_12%,transparent),transparent_60%)]" />
             </div>
 
-            <div className="container-page relative grid flex-1 items-center gap-6 py-12 md:py-16 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] xl:gap-8 xl:py-10">
+            <div className="container-page relative grid flex-1 items-center gap-6 py-12 md:py-16 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:gap-10 xl:py-10">
                 {/* ---------- Matn ---------- */}
                 <div data-hero-content className="max-w-3xl">
                     <h1 className="text-[2.9rem] font-semibold leading-[1.02] tracking-[-0.035em] sm:text-6xl md:text-7xl xl:text-[3.75rem]">
@@ -117,20 +125,15 @@ export function HeroStage({ children }: { children?: ReactNode }) {
 
                 </div>
 
-                {/* ---------- Nuqtalardan Registon ---------- */}
+                {/* ---------- Samarqand viloyati xaritasi ---------- */}
                 {/* `data-hero-art` — sahifadan chiqib ketayotganda CSS'da kattalashib so'nadi */}
-                <div data-hero-art aria-hidden className="relative mx-auto aspect-square w-full max-w-[22rem] sm:max-w-[28rem] xl:max-w-none">
-                    {/* Orqadagi aylanuvchi halqalar */}
-                    <span className="lp-orbit absolute inset-[6%] rounded-full border border-dashed border-line" />
-                    <span className="lp-orbit lp-orbit-slow absolute inset-[-4%] rounded-full border border-line-soft" />
-
-                    <ParticleField shapes={["dome"]} interactive className="absolute inset-0 size-full" />
-
-                    <p className="absolute inset-x-0 -bottom-1 flex items-center justify-center gap-3 text-[10.5px] font-medium uppercase tracking-[0.18em] text-faint">
-                        <span className="h-px w-8 bg-line" />
-                        Registon · 39.65° N, 66.98° E
-                        <span className="h-px w-8 bg-line" />
-                    </p>
+                <div data-hero-art className="relative mx-auto w-full max-w-[40rem] xl:max-w-none">
+                    {/* Xarita ortidagi yumshoq nur */}
+                    <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-[-10%] rounded-full bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--accent)_14%,transparent),transparent)]"
+                    />
+                    <DistrictMap data={districts} />
                 </div>
             </div>
 

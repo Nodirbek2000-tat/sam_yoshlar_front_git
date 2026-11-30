@@ -75,9 +75,12 @@ async function refreshPublic() {
 
 export function NewsManager({
     news,
+    total,
     categories,
 }: {
     news: PanelNews[];
+    /** Bazadagi jami xabarlar — `news` esa faqat shu sahifadagilari */
+    total: number;
     categories: Choice[];
 }) {
     const router = useRouter();
@@ -133,7 +136,7 @@ export function NewsManager({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <DeleteAllButton resource="news" count={news.length} onDeleted={setFlash} />
+                    <DeleteAllButton resource="news" count={total} onDeleted={setFlash} />
                     <button
                         type="button"
                         onClick={() => setEditing(editing === "new" ? null : "new")}
@@ -187,7 +190,7 @@ export function NewsManager({
 
             <div className="mt-8">
                 <h2 className="text-[12px] font-medium uppercase tracking-[0.1em] text-faint">
-                    {news.length} ta xabar
+                    {total} ta xabar
                 </h2>
 
                 {news.length ? (

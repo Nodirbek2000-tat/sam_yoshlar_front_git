@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { plainText } from "./format";
-import type { Event, News } from "./types";
+import { businessPath, officeStartupPath, startupPath } from "./links";
+import type { Event, News, OfficeStartupDetail, PublicBusinessDetail, PublicStartupDetail } from "./types";
 
 /** Saytning tashqi manzili — sitemap va canonical havolalar shundan yasaladi. */
 export const SITE_URL = (
@@ -182,5 +183,105 @@ export function eventSchema(event: Event) {
         },
         url,
         inLanguage: "uz",
+    };
+}
+
+/* --------------------------------------------------------------------------
+   Startap, tadbirkor va «non ushoqlari» (breadcrumbs)
+   -------------------------------------------------------------------------- */
+
+/** Rasm manzili `/media/...` ko'rinishida kelsa — to'liq manzilga aylantiramiz. */
+const fullUrl = (url: string | null | undefined) =>
+    url ? (url.startsWith("/") ? absoluteUrl(url) : url) : undefined;
+
+/** Samarqand viloyati — barcha joylashuvlar uchun asos. */
+const samarqandAddress = (locality?: string | null, street?: string | null) => ({
+    "@type": "PostalAddress",
+    ...(street ? { streetAddress: street } : {}),
+    addressLocality: locality || "Samarqand",
+    addressRegion: "Samarqand viloyati",
+    addressCountry: "UZ",
+});
+
+/**
+ * Sahifa yo'li: «Bosh sahifa › Startaplar › Agro dron». Google natijada
+ * manzil o'rniga shu yo'lni ko'rsatadi — odam qayerga kirayotganini biladi.
+ */
+export function breadcrumbSchema(items: { name: string; path: string }[]) {
+    const trail = [{ name: "Bosh sahifa", path: "/" }, ...items];
+    return {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        itemListElement: trail.map((item, index) => ({
+            "@type": "ListItem",
+            position: index + 1,
+            name: item.name,
+            item: absoluteUrl(item.path),
+        })),
+    };
+}
+
+/** Startap — Google uni Samarqanddagi yosh tashkilot sifatida taniydi. */
+export function startupSchema(startup: PublicStartupDetail) {
+    const url = absoluteUrl(startupPath(startup));
+    return {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: startup.name,
+        description: shareText(startup.about, 500),
+        url,
+        ...(startup.logo_url ? { logo: fullUrl(startup.logo_url), image: fullUrl(startup.logo_url) } : {}),
+        ...(startup.website ? { sameAs: [startup.website] } : {}),
+        ...(startup.full_name ? { founder: { "@type": "Person", name: startup.full_name } } : {}),
+        ...(startup.team_size ? { numberOfEmployees: { "@type": "QuantitativeValue", value: startup.team_size } } : {}),
+        knowsAbout: [startup.sphere_display, "startap", "startup"].filter(Boolean),
+        address: samarqandAddress(startup.region_display),
+        foundingLocation: { "@type": "Place", name: "Samarqand" },
+        memberOf: PUBLISHER,
+    };
+}
+
+/** Startuplar ofisidagi loyiha. */
+export function officeStartupSchema(item: OfficeStartupDetail) {
+    const url = absoluteUrl(officeStartupPath(item));
+    const image = fullUrl(item.project_image ?? item.photo);
+    return {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        name: item.name,
+        description: shareText(item.about || `${item.full_name} loyihasi`, 500),
+        url,
+        ...(image ? { image } : {}),
+        ...(item.full_name ? { founder: { "@type": "Person", name: item.full_name } } : {}),
+        knowsAbout: [item.sphere_display, "startap", "startup"].filter(Boolean),
+        address: samarqandAddress(item.district_display),
+        foundingLocation: { "@type": "Place", name: "Samarqand" },
+        memberOf: PUBLISHER,
+    };
+}
+
+/** Tadbirkor — xaritada va «yaqin atrofdagi bizneslar» qidiruvida chiqishi uchun. */
+export function businessSchema(business: PublicBusinessDetail) {
+    const url = absoluteUrl(businessPath(business));
+    const image = fullUrl(business.cover_url ?? business.logo_url);
+    const sameAs = [business.website, business.instagram, business.telegram].filter(
+        (link) => typeof link === "string" && /^https?:\/\//.test(link),
+    );
+    return {
+        "@context": "https://schema.org",
+        "@type": "LocalBusiness",
+        name: business.name,
+        description: shareText(business.description, 500),
+        url,
+        ...(image ? { image } : {}),
+        ...(business.logo_url ? { logo: fullUrl(business.logo_url) } : {}),
+        ...(business.phone ? { telephone: business.phone } : {}),
+        ...(business.email ? { email: business.email } : {}),
+        ...(sameAs.length ? { sameAs } : {}),
+        ...(business.founded_year ? { foundingDate: String(business.founded_year) } : {}),
+        ...(business.employees ? { numberOfEmployees: { "@type": "QuantitativeValue", value: business.employees } } : {}),
+        ...(business.owner_name ? { founder: { "@type": "Person", name: business.owner_name } } : {}),
+        address: samarqandAddress(business.district || business.region_display, business.address),
+        areaServed: "Samarqand",
     };
 }

@@ -8,6 +8,7 @@ import { OFFICE_SPHERES, OFFICE_STAGES, SpherePill, stageOf } from "@/components
 import { ContentManager } from "@/components/panel/content-manager";
 import { Field, INPUT, refreshPublic, Toggle } from "@/components/panel/ui";
 import { cn } from "@/lib/cn";
+import { officeStartupPath } from "@/lib/links";
 import type { Choice, OfficeStartup } from "@/lib/types";
 
 /**
@@ -56,7 +57,7 @@ export function OfficePanel({ items, districts }: { items: PanelOfficeStartup[];
                         title: item.name,
                         icon: OFFICE_SPHERES.find((sphere) => sphere.value === item.sphere)?.tone ?? "spark",
                         image: item.project_image ?? item.photo,
-                        href: `/startuplar-ofisi/${item.id}`,
+                        href: officeStartupPath(item),
                         badges: (
                             <>
                                 <SpherePill value={item.sphere} className="py-0.5" />

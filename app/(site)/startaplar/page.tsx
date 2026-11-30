@@ -13,8 +13,9 @@ import { cn } from "@/lib/cn";
 
 export const metadata: Metadata = {
     alternates: { canonical: "/startaplar" },
-    title: "Startaplar",
-    description: "Yosh startupperlarning loyihalari: bosqichi, jamoasi va kerakli investitsiya.",
+    title: { absolute: "Samarqand startaplari — yosh startup loyihalar va investitsiya" },
+    description:
+        "Samarqand viloyati yoshlarining startup loyihalari: IT, qishloq xo'jaligi, ta'lim va boshqa sohalar. Bosqichi, jamoasi va kerakli investitsiyani ko'ring, startapga taklif yuboring.",
 };
 
 /** Bosqichlar tabiiy tartibda — g'oyadan kengayishgacha. */

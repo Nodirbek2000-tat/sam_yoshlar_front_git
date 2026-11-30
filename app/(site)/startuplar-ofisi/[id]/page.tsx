@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { Icon } from "@/components/icon";
 import { Reveal } from "@/components/motion-primitives";
@@ -12,9 +12,11 @@ import {
     StagePill,
     sphereOf,
 } from "@/components/office/office-ui";
+import { JsonLd } from "@/components/seo/json-ld";
 import { ApiError, getOfficeStartup } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { shareMetadata } from "@/lib/seo";
+import { idFromParam, officeStartupPath } from "@/lib/links";
+import { breadcrumbSchema, officeStartupSchema, shareMetadata } from "@/lib/seo";
 import { toneClass } from "@/lib/tone";
 
 export const revalidate = 120;
@@ -23,8 +25,10 @@ export async function generateStaticParams() {
     return [];
 }
 
-async function load(id: string) {
-    if (!/^\d+$/.test(id)) return null;
+/** Manzil `12-smart-dokon` yoki eski `12` ko'rinishida — raqami bo'yicha olinadi. */
+async function load(param: string) {
+    const id = idFromParam(param);
+    if (!id) return null;
     try {
         return await getOfficeStartup(id);
     } catch (error) {
@@ -41,13 +45,18 @@ export async function generateMetadata({ params }: PageProps<"/startuplar-ofisi/
         description: item.about || `${item.full_name} loyihasi`,
         // Ulashilganda — asoschining surati (bo'lmasa saytning umumiy rasmi)
         image: item.photo,
-        path: `/startuplar-ofisi/${item.id}`,
+        path: officeStartupPath(item),
     });
 }
 
 export default async function OfficeStartupPage({ params }: PageProps<"/startuplar-ofisi/[id]">) {
-    const item = await load((await params).id);
+    const { id } = await params;
+    const item = await load(id);
     if (!item) notFound();
+
+    // Eski `/startuplar-ofisi/12` yoki nomi o'zgargan manzil — yagona to'g'risiga (308)
+    const path = officeStartupPath(item);
+    if (`/startuplar-ofisi/${id}` !== path) permanentRedirect(path);
 
     const sphere = sphereOf(item.sphere);
     const paragraphs = item.about
@@ -57,6 +66,13 @@ export default async function OfficeStartupPage({ params }: PageProps<"/startupl
 
     return (
         <article className={toneClass(sphere.tone)}>
+            <JsonLd data={officeStartupSchema(item)} />
+            <JsonLd
+                data={breadcrumbSchema([
+                    { name: "Samarqand startuplar ofisi", path: "/startuplar-ofisi" },
+                    { name: item.name, path },
+                ])}
+            />
             {/* ---------------------------------------------------- loyiha */}
             <header className="relative overflow-hidden border-b border-line">
                 <div

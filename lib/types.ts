@@ -457,6 +457,20 @@ export type PublicStartupDetail = PublicStartup & {
     full_name: string;
 };
 
+/** Bosh sahifadagi xarita: bitta tuman yoki shahar (`/hududlar/`). */
+export type DistrictStat = {
+    /** `SamarqandDistrict` kaliti — xaritadagi shakl shu bilan topiladi */
+    value: string;
+    label: string;
+    youth: number;
+    startups: number;
+};
+
+export type DistrictMapData = {
+    districts: DistrictStat[];
+    total: { youth: number; startups: number };
+};
+
 export type Overview = {
     stats: {
         initiatives: number;

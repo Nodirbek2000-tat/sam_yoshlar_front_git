@@ -15,8 +15,9 @@ import type { Announcement, Poll } from "@/lib/types";
 
 export const metadata: Metadata = {
     alternates: { canonical: "/elonlar" },
-    title: "E'lonlar",
-    description: "Grant, kredit, tanlov, trening va vakansiyalar.",
+    title: { absolute: "Yoshlar uchun grantlar, kreditlar va tanlovlar — Samarqand" },
+    description:
+        "Samarqand yoshlari uchun grant, imtiyozli kredit, tanlov, trening, vakansiya va davlat dasturlari haqida e'lonlar. Muddati va shartlarini bilib oling.",
 };
 
 /** Davom etayotgan yoki 30 kun ichida yakunlangan so'rovnoma. */
