@@ -17,6 +17,12 @@ import { inNomination, nominationEmoji, nominationsOf, nominationTone } from "./
 /** 1-, 2-, 3-o'rin: oltin, kumush, bronza */
 export const MEDALS = ["tone-amber", "tone-slate", "tone-orange"] as const;
 
+/** Oddiy so'rovnomami (variantlar) — tanlov emas */
+export const isSimplePoll = (poll: Pick<Poll, "kind">) => poll.kind === "simple";
+
+/** «3 variant» yoki «3 nomzod» — so'rovnoma turiga qarab */
+export const optionsNoun = (poll: Pick<Poll, "kind">) => (isSimplePoll(poll) ? "variant" : "nomzod");
+
 /** Kamida `min` ovoz to'plaganmi — faqat shunda 1-2-3 o'rin bo'lib ko'rinadi. */
 export const qualifies = (option: Pick<PollOption, "votes"> | undefined, min: number) =>
     Boolean(option && (option.votes ?? 0) > 0 && (option.votes ?? 0) >= min);
@@ -150,7 +156,7 @@ export function PollCard({ poll }: { poll: Poll }) {
                 <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-faint">
                     <span className="inline-flex items-center gap-1.5">
                         <Icon name="users" size={13} />
-                        {poll.options_count} nomzod
+                        {poll.options_count} {optionsNoun(poll)}
                     </span>
                     {poll.total_votes !== null && (
                         <span className="inline-flex items-center gap-1.5 font-medium text-muted">
@@ -383,7 +389,7 @@ export function PollBanner({ poll }: { poll: Poll }) {
                     {poll.title}
                 </h2>
                 <p className="mt-1.5 text-[13px] text-muted">
-                    {poll.options_count} nomzod
+                    {poll.options_count} {optionsNoun(poll)}
                     {nominations > 0 && ` · ${nominations} yo'nalish`}
                     {poll.total_votes !== null && ` · ${formatNumber(poll.total_votes)} ovoz`}
                     {leaders.length > 0 && (

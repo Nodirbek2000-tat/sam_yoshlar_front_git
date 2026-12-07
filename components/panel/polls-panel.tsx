@@ -19,13 +19,16 @@ import {
 } from "@/components/panel/ui";
 import { cn } from "@/lib/cn";
 import { LEADERS_PRESET, nominationEmoji, nominationTone } from "@/components/polls/contest-ui";
-import { qualifies } from "@/components/polls/poll-ui";
+import { isSimplePoll, optionsNoun, qualifies } from "@/components/polls/poll-ui";
 import { foldText, formatNumber, formatShortDate, formatTime, toTashkentInput } from "@/lib/format";
 import { shrinkImage } from "@/lib/shrink-image";
-import type { Choice, PanelPoll, Poll } from "@/lib/types";
+import type { Choice, PanelPoll, Poll, PollKind } from "@/lib/types";
 
 /**
  * Panel: so'rovnomalar (E'lonlar → So'rovnomalar).
+ *
+ * Ikki turi bor: **oddiy so'rovnoma** — istalgan savol, variantlarni admin
+ * o'zi yozadi (matn, ixtiyoriy izoh va rasm); **tanlov** — quyidagicha.
  *
  * Bitta formada so'rovnoma va uning nomzodlari kiritiladi — mahalla
  * yetakchilari ro'yxatini bittalab yoki to'g'ridan-to'g'ri ro'yxatdan
@@ -115,16 +118,22 @@ function matchDistrict(text: string, districts: Choice[]) {
     return found.length === 1 ? found[0].value : "";
 }
 
-/** Har qatorda bitta nomzod: `F.I.O. | Mahalla | Tuman` (ajratuvchi: | ; yoki Tab). */
-function parseBulk(text: string, districts: Choice[], category = ""): Row[] {
+/**
+ * Har qatorda bitta nomzod: `F.I.O. | Mahalla | Tuman` (ajratuvchi: | ; yoki Tab).
+ * Oddiy so'rovnomada — `Variant | Izoh`.
+ */
+function parseBulk(text: string, districts: Choice[], category = "", simple = false): Row[] {
     return text
         .split(/\r?\n/)
         .filter((line) => line.trim())
         .map((line) => {
             // Tab — har biri alohida ustun (bo'sh katak ham); | va ; — oddiy ajratuvchi
-            const [name = "", mahalla = "", district = "", note = ""] = line
-                .split(/\t|\s*[|;]\s*/)
-                .map((part) => part.trim());
+            const parts = line.split(/\t|\s*[|;]\s*/).map((part) => part.trim());
+            if (simple) {
+                const [name = "", note = ""] = parts;
+                return { ...emptyRow(), name: name.slice(0, 150), note: note.slice(0, 300) };
+            }
+            const [name = "", mahalla = "", district = "", note = ""] = parts;
             return {
                 ...emptyRow(category),
                 name: name.slice(0, 150),
@@ -226,7 +235,7 @@ export function PollsPanel({ polls, districts }: { polls: PanelPoll[]; districts
         <>
             <PanelHeader
                 title="So'rovnomalar"
-                description="So'rovnoma qo'shing — darhol ariza havolasi chiqadi. Uni yetakchilarga yuborasiz, ular o'zi nomzod bo'lib kiradi; «Arizalar»da tasdiqlaganingizdan keyin saytda chiqadi va ovoz beriladi."
+                description="Istalgan mavzuda so'rovnoma oching: oddiy so'rovnomada variantlarni o'zingiz yozasiz, tanlovda esa nomzodlar havola orqali o'zi ariza beradi va «Arizalar»da tasdiqlaganingizdan keyin saytda chiqadi."
                 action={
                     <button
                         type="button"
@@ -300,7 +309,7 @@ export function PollsPanel({ polls, districts }: { polls: PanelPoll[]; districts
 export function PollStatus({
     poll,
 }: {
-    poll: Pick<Poll, "is_active" | "is_closed" | "ends_at" | "show_results" | "podium_min_votes">;
+    poll: Pick<Poll, "kind" | "is_active" | "is_closed" | "ends_at" | "show_results" | "podium_min_votes">;
 }) {
     return (
         <>
@@ -328,7 +337,8 @@ export function PollStatus({
                     Natijalar yopiq
                 </span>
             )}
-            {poll.podium_min_votes > 0 && (
+            {/* O'rinlar zinapoyasi faqat tanlovda bor */}
+            {!isSimplePoll(poll) && poll.podium_min_votes > 0 && (
                 <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] text-muted">
                     1-2-3 o&apos;rin: {formatNumber(poll.podium_min_votes)}+ ovoz
                 </span>
@@ -389,6 +399,9 @@ function PollRow({
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <PollStatus poll={poll} />
+                        <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-medium text-muted">
+                            {isSimplePoll(poll) ? "Oddiy so'rovnoma" : "Tanlov"}
+                        </span>
                     </div>
                     <Link
                         href={resultsHref}
@@ -397,7 +410,9 @@ function PollRow({
                         {poll.title}
                     </Link>
                     <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-faint">
-                        <span>{poll.options_count} nomzod</span>
+                        <span>
+                            {poll.options_count} {optionsNoun(poll)}
+                        </span>
                         {nominations.length > 0 && <span>{nominations.length} yo&apos;nalish</span>}
                         <span className="font-medium text-muted">
                             {formatNumber(poll.total_votes)} ovoz
@@ -593,7 +608,12 @@ function PollForm({
     onCancel: () => void;
     onDone: (message: string) => void;
 }) {
-    const [rows, setRows] = useState<Row[]>(() => rowsOf(poll));
+    // Yangi so'rovnoma — oddiy (eng ko'p kerak bo'ladigani); saqlangani turini o'zgartirmaydi
+    const [kind, setKind] = useState<PollKind>(poll ? (poll.kind ?? "contest") : "simple");
+    const simple = kind === "simple";
+    const noun = simple ? "variant" : "nomzod";
+    // Oddiy so'rovnoma ikki bo'sh variant bilan boshlanadi
+    const [rows, setRows] = useState<Row[]>(() => (poll ? rowsOf(poll) : [emptyRow(), emptyRow()]));
     const [categories, setCategories] = useState<CategoryRow[]>(() => categoriesOf(poll));
     const [bulkCategory, setBulkCategory] = useState("");
     const [bulkOpen, setBulkOpen] = useState(false);
@@ -610,8 +630,21 @@ function PollForm({
     }, []);
 
     const filled = rows.filter((row) => row.name.trim()).length;
-    const categorized = categories.length > 0;
+    const categorized = !simple && categories.length > 0;
     const refs = new Set(categories.map(refOf));
+
+    /** Tur almashganda bo'sh qatorlar mos holatga keladi (to'ldirilganlariga tegilmaydi). */
+    function chooseKind(next: PollKind) {
+        if (next === kind) return;
+        setKind(next);
+        setError(null);
+        setRows((list) => {
+            const kept = list.filter((row) => row.name.trim() || row.id);
+            // Oddiyda — kamida ikkita joy; tanlovda nomzodlar havoladan keladi
+            if (next === "simple") return [...kept, ...Array.from({ length: Math.max(0, 2 - kept.length) }, () => emptyRow())];
+            return kept;
+        });
+    }
 
     function updateCategory(key: string, changes: Partial<CategoryRow>) {
         setCategories((list) =>
@@ -687,7 +720,12 @@ function PollForm({
     }
 
     function addBulk() {
-        const parsed = parseBulk(bulk, districts, bulkCategory || (categories[0] ? refOf(categories[0]) : ""));
+        const parsed = parseBulk(
+            bulk,
+            districts,
+            categorized ? bulkCategory || refOf(categories[0]) : "",
+            simple,
+        );
         if (!parsed.length) return;
         // Bo'sh qatorlar o'rniga ro'yxat tushadi
         setRows((list) => [...list.filter((row) => row.name.trim() || row.id), ...parsed]);
@@ -713,11 +751,11 @@ function PollForm({
                 (row.id || row.mahalla.trim() || row.note.trim() || row.district || row.file),
         );
         if (nameless >= 0) {
-            setError(`${nameless + 1}-nomzod: ismini kiriting.`);
+            setError(`${nameless + 1}-${noun}: ${simple ? "matnini yozing" : "ismini kiriting"}.`);
             return;
         }
 
-        const untitled = categories.findIndex((item) => !item.title.trim());
+        const untitled = categorized ? categories.findIndex((item) => !item.title.trim()) : -1;
         if (untitled >= 0) {
             setError(`${untitled + 1}-yo'nalish: nomini yozing.`);
             return;
@@ -727,6 +765,10 @@ function PollForm({
         const options = rows
             .map((row, index) => ({ ...row, pos: index + 1 }))
             .filter((row) => row.name.trim());
+        if (simple && options.length < 2) {
+            setError("Kamida 2 ta variant kiriting.");
+            return;
+        }
         const homeless = options.find((row) => categorized && !refs.has(row.category));
         if (homeless) {
             setError(`${homeless.pos}-nomzod: yo'nalishni tanlang.`);
@@ -745,17 +787,20 @@ function PollForm({
                 else data.set("image", await shrinkImage(cover, 1600));
             }
 
-            data.set(
-                "categories",
-                JSON.stringify(
-                    categories.map((item) => ({
-                        id: item.id,
-                        key: item.key,
-                        title: item.title.trim(),
-                        emoji: item.emoji.trim(),
-                    })),
-                ),
-            );
+            // Oddiy so'rovnomada yo'nalish yo'q — yuborilmaydi
+            if (!simple) {
+                data.set(
+                    "categories",
+                    JSON.stringify(
+                        categories.map((item) => ({
+                            id: item.id,
+                            key: item.key,
+                            title: item.title.trim(),
+                            emoji: item.emoji.trim(),
+                        })),
+                    ),
+                );
+            }
             data.set(
                 "options",
                 JSON.stringify(
@@ -799,7 +844,7 @@ function PollForm({
                         .join("\n");
                     if (
                         !confirm(
-                            `Quyidagi nomzodlar ovozlari bilan birga o'chadi:\n${list}\n\nDavom etasizmi?`,
+                            `Quyidagi ${noun}lar ovozlari bilan birga o'chadi:\n${list}\n\nDavom etasizmi?`,
                         )
                     ) {
                         // Olib tashlangan ovozli nomzodlar formaga o'z joyiga qaytadi
@@ -815,7 +860,7 @@ function PollForm({
                             });
                             return next;
                         });
-                        setError("Saqlanmadi — ovozi bor nomzodlar ro'yxatga qaytarildi.");
+                        setError(`Saqlanmadi — ovozi bor ${noun}lar ro'yxatga qaytarildi.`);
                         return;
                     }
                     // Rozilik faqat ko'rsatilgan nomzodlar uchun: shu orada boshqasi ovoz
@@ -848,7 +893,9 @@ function PollForm({
             onDone(
                 poll
                     ? "Saqlandi."
-                    : "So'rovnoma qo'shildi. Ariza havolasi ro'yxatda — nusxalab yetakchilarga yuboring.",
+                    : simple
+                      ? "So'rovnoma qo'shildi — saytda ovoz berish boshlandi."
+                      : "So'rovnoma qo'shildi. Ariza havolasi ro'yxatda — nusxalab yetakchilarga yuboring.",
             );
         } catch {
             setError("Tarmoqda xatolik.");
@@ -862,15 +909,48 @@ function PollForm({
             onSubmit={submit}
             className="mt-6 rounded-2xl border border-line bg-surface p-5 md:p-6"
         >
+            {/* Tur: yangi so'rovnomada tanlanadi, keyin o'zgarmaydi */}
+            {poll ? (
+                <p className="mb-5 text-[12.5px] text-muted">
+                    Turi:{" "}
+                    <b className="font-medium text-text">{simple ? "Oddiy so'rovnoma" : "Tanlov (nomzodlar)"}</b>
+                </p>
+            ) : (
+                <fieldset className="mb-6">
+                    <legend className="text-[13px] font-medium">So&apos;rovnoma turi</legend>
+                    <input type="hidden" name="kind" value={kind} />
+                    <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                        <KindCard
+                            active={simple}
+                            icon="vote"
+                            title="Oddiy so'rovnoma"
+                            text="Istalgan savol: variantlarni o'zingiz yozasiz, odamlar bittasini tanlaydi."
+                            onClick={() => chooseKind("simple")}
+                        />
+                        <KindCard
+                            active={!simple}
+                            icon="trophy"
+                            title="Tanlov (nomzodlar)"
+                            text="Nomzodlar havola orqali o'zi ariza beradi; yo'nalishlar va 1-2-3 o'rin."
+                            onClick={() => chooseKind("contest")}
+                        />
+                    </div>
+                </fieldset>
+            )}
+
             <div className="grid gap-4 md:grid-cols-2">
-                <Field label="Sarlavha" className="md:col-span-2">
+                <Field label={simple ? "Savol" : "Sarlavha"} className="md:col-span-2">
                     <input
                         name="title"
                         required
                         minLength={5}
                         maxLength={250}
                         defaultValue={poll?.title ?? ""}
-                        placeholder="Samarqand viloyatining eng yaxshi mahalla yetakchisi"
+                        placeholder={
+                            simple
+                                ? "Masalan: Yangi to'garak qaysi yo'nalishda ochilsin?"
+                                : "Samarqand viloyatining eng yaxshi mahalla yetakchisi"
+                        }
                         className={INPUT}
                     />
                 </Field>
@@ -880,7 +960,11 @@ function PollForm({
                         name="description"
                         rows={3}
                         defaultValue={poll?.description ?? ""}
-                        placeholder="So'rovnoma nima haqida, g'olib qanday taqdirlanadi…"
+                        placeholder={
+                            simple
+                                ? "Savol haqida qisqacha: nima uchun so'rayapsiz, natija qanday ishlatiladi…"
+                                : "So'rovnoma nima haqida, g'olib qanday taqdirlanadi…"
+                        }
                         className={INPUT}
                     />
                 </Field>
@@ -901,22 +985,24 @@ function PollForm({
                     </span>
                 </Field>
 
-                <Field label="1-2-3 o'rin uchun eng kam ovoz">
-                    <input
-                        type="number"
-                        name="podium_min_votes"
-                        required
-                        min={0}
-                        max={1000000}
-                        step={1}
-                        defaultValue={poll?.podium_min_votes ?? 1000}
-                        className={INPUT}
-                    />
-                    <span className="mt-1.5 block text-[11.5px] text-faint">
-                        Shuncha ovozga yetmagan nomzod ro&apos;yxatda ko&apos;rinadi, lekin saytdagi
-                        peshqadamlar zinapoyasiga (1-2-3 o&apos;rin) chiqmaydi.
-                    </span>
-                </Field>
+                {!simple && (
+                    <Field label="1-2-3 o'rin uchun eng kam ovoz">
+                        <input
+                            type="number"
+                            name="podium_min_votes"
+                            required
+                            min={0}
+                            max={1000000}
+                            step={1}
+                            defaultValue={poll?.podium_min_votes ?? 1000}
+                            className={INPUT}
+                        />
+                        <span className="mt-1.5 block text-[11.5px] text-faint">
+                            Shuncha ovozga yetmagan nomzod ro&apos;yxatda ko&apos;rinadi, lekin saytdagi
+                            peshqadamlar zinapoyasiga (1-2-3 o&apos;rin) chiqmaydi.
+                        </span>
+                    </Field>
+                )}
             </div>
 
             <div className="mt-5 flex flex-wrap gap-x-7 gap-y-3">
@@ -932,120 +1018,129 @@ function PollForm({
                 />
             </div>
             <p className="mt-3 text-[12px] text-faint">
-                Saqlagach ro&apos;yxatda ariza havolasi chiqadi — yetakchilar u orqali o&apos;zi nomzod bo&apos;lib
-                kiradi. Nomzod kiritish shart emas.
+                {simple
+                    ? "Saqlagach so'rovnoma darhol saytda chiqadi — har kim bitta variantga bir marta ovoz beradi."
+                    : "Saqlagach ro'yxatda ariza havolasi chiqadi — yetakchilar u orqali o'zi nomzod bo'lib kiradi. Nomzod kiritish shart emas."}
             </p>
-            {poll?.apply_url && (
+            {!simple && poll?.apply_url && (
                 <label className="mt-3 inline-flex items-center gap-2 text-[12.5px] text-muted">
                     <input type="checkbox" name="new_apply_link" value="true" />
                     Yangi havola yaratish (eskisi ishlamay qoladi)
                 </label>
             )}
 
-            {/* Yo'nalishlar (nominatsiyalar) */}
-            <section className="mt-8 border-t border-line pt-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <h3 className="text-[15px] font-semibold">
-                            Yo&apos;nalishlar{" "}
-                            <span className="ml-1 rounded-full bg-page px-2 py-0.5 text-[12px] font-medium text-muted">
-                                {categories.length}
-                            </span>
-                        </h3>
-                        <p className="mt-1 text-[12.5px] text-muted">
-                            Yetakchi ariza berganda shulardan birini tanlaydi. Reyting har yo&apos;nalishda
-                            alohida, har kim har yo&apos;nalishda bittadan ovoz beradi.
-                        </p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                        {categories.length > 0 && !categories.some((item) => item.count) && (
+            {/* Yo'nalishlar (nominatsiyalar) — faqat tanlovda */}
+            {!simple && (
+                <section className="mt-8 border-t border-line pt-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 className="text-[15px] font-semibold">
+                                Yo&apos;nalishlar{" "}
+                                <span className="ml-1 rounded-full bg-page px-2 py-0.5 text-[12px] font-medium text-muted">
+                                    {categories.length}
+                                </span>
+                            </h3>
+                            <p className="mt-1 text-[12.5px] text-muted">
+                                Yetakchi ariza berganda shulardan birini tanlaydi. Reyting har yo&apos;nalishda
+                                alohida, har kim har yo&apos;nalishda bittadan ovoz beradi.
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {categories.length > 0 && !categories.some((item) => item.count) && (
+                                <button
+                                    type="button"
+                                    onClick={() => setCategories([])}
+                                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:text-text"
+                                >
+                                    Yo&apos;nalishsiz
+                                </button>
+                            )}
                             <button
                                 type="button"
-                                onClick={() => setCategories([])}
-                                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:text-text"
+                                onClick={addPreset}
+                                className="tone-amber inline-flex items-center gap-1.5 rounded-full border border-tone-line bg-tone-soft px-3.5 py-1.5 text-[12.5px] font-medium text-tone-text transition-colors hover:bg-raised"
                             >
-                                Yo&apos;nalishsiz
+                                <Icon name="trophy" size={14} />
+                                Yetakchilar tanlovi: 6 yo&apos;nalish
                             </button>
-                        )}
-                        <button
-                            type="button"
-                            onClick={addPreset}
-                            className="tone-amber inline-flex items-center gap-1.5 rounded-full border border-tone-line bg-tone-soft px-3.5 py-1.5 text-[12.5px] font-medium text-tone-text transition-colors hover:bg-raised"
-                        >
-                            <Icon name="trophy" size={14} />
-                            Yetakchilar tanlovi: 6 yo&apos;nalish
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => addCategory()}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3.5 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-raised"
-                        >
-                            <Icon name="plus" size={14} />
-                            Yo&apos;nalish qo&apos;shish
-                        </button>
-                    </div>
-                </div>
-
-                {categories.length > 0 && (
-                    <ol className="mt-4 space-y-2">
-                        {categories.map((item, index) => (
-                            <li
-                                key={item.key}
-                                className={cn(
-                                    nominationTone(index),
-                                    "flex items-center gap-2 rounded-xl border border-line bg-page p-2",
-                                )}
+                            <button
+                                type="button"
+                                onClick={() => addCategory()}
+                                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3.5 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-raised"
                             >
-                                <input
-                                    value={item.emoji}
-                                    onChange={(event) =>
-                                        updateCategory(item.key, { emoji: event.target.value.slice(0, 8) })
-                                    }
-                                    placeholder="🏆"
-                                    aria-label={`${index + 1}-yo'nalish belgisi`}
-                                    className="size-10 shrink-0 rounded-lg border border-line bg-tone-soft text-center text-[18px] outline-none focus:border-accent"
-                                />
-                                <input
-                                    value={item.title}
-                                    onChange={(event) => updateCategory(item.key, { title: event.target.value })}
-                                    maxLength={150}
-                                    placeholder="Yo'nalish nomi"
-                                    aria-label={`${index + 1}-yo'nalish nomi`}
-                                    className={cn(INPUT, "py-2 font-medium")}
-                                />
-                                {item.count > 0 && (
-                                    <span className="hidden shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11.5px] text-muted sm:inline">
-                                        {item.count} nomzod
-                                    </span>
-                                )}
-                                <RowActions
-                                    className="flex flex-row"
-                                    first={index === 0}
-                                    last={index === categories.length - 1}
-                                    onUp={() => moveCategory(index, -1)}
-                                    onDown={() => moveCategory(index, 1)}
-                                    onRemove={() => removeCategory(item)}
-                                />
-                            </li>
-                        ))}
-                    </ol>
-                )}
-            </section>
+                                <Icon name="plus" size={14} />
+                                Yo&apos;nalish qo&apos;shish
+                            </button>
+                        </div>
+                    </div>
 
-            {/* Nomzodlar */}
+                    {categories.length > 0 && (
+                        <ol className="mt-4 space-y-2">
+                            {categories.map((item, index) => (
+                                <li
+                                    key={item.key}
+                                    className={cn(
+                                        nominationTone(index),
+                                        "flex items-center gap-2 rounded-xl border border-line bg-page p-2",
+                                    )}
+                                >
+                                    <input
+                                        value={item.emoji}
+                                        onChange={(event) =>
+                                            updateCategory(item.key, { emoji: event.target.value.slice(0, 8) })
+                                        }
+                                        placeholder="🏆"
+                                        aria-label={`${index + 1}-yo'nalish belgisi`}
+                                        className="size-10 shrink-0 rounded-lg border border-line bg-tone-soft text-center text-[18px] outline-none focus:border-accent"
+                                    />
+                                    <input
+                                        value={item.title}
+                                        onChange={(event) => updateCategory(item.key, { title: event.target.value })}
+                                        maxLength={150}
+                                        placeholder="Yo'nalish nomi"
+                                        aria-label={`${index + 1}-yo'nalish nomi`}
+                                        className={cn(INPUT, "py-2 font-medium")}
+                                    />
+                                    {item.count > 0 && (
+                                        <span className="hidden shrink-0 rounded-full bg-surface px-2 py-0.5 text-[11.5px] text-muted sm:inline">
+                                            {item.count} nomzod
+                                        </span>
+                                    )}
+                                    <RowActions
+                                        className="flex flex-row"
+                                        first={index === 0}
+                                        last={index === categories.length - 1}
+                                        onUp={() => moveCategory(index, -1)}
+                                        onDown={() => moveCategory(index, 1)}
+                                        onRemove={() => removeCategory(item)}
+                                    />
+                                </li>
+                            ))}
+                        </ol>
+                    )}
+                </section>
+            )}
+
+            {/* Variantlar (oddiy) yoki nomzodlar (tanlov) */}
             <section className="mt-8 border-t border-line pt-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 className="text-[15px] font-semibold">
-                            Nomzodlar <span className="font-normal text-faint">(ixtiyoriy)</span>{" "}
+                            {simple ? (
+                                "Variantlar"
+                            ) : (
+                                <>
+                                    Nomzodlar <span className="font-normal text-faint">(ixtiyoriy)</span>
+                                </>
+                            )}{" "}
                             <span className="ml-1 rounded-full bg-page px-2 py-0.5 text-[12px] font-medium text-muted">
                                 {filled}
                             </span>
                         </h3>
                         <p className="mt-1 text-[12.5px] text-muted">
-                            Odatda bo&apos;sh qoladi — yetakchilar havola orqali o&apos;zi kiradi va
-                            «Arizalar»da tasdiqlanganlari shu yerda ko&apos;rinadi. Xohlasangiz qo&apos;lda ham
-                            qo&apos;shasiz.
+                            {simple
+                                ? "Kamida 2 ta. Har biriga xohlasangiz qisqa izoh va rasm qo'shing."
+                                : "Odatda bo'sh qoladi — yetakchilar havola orqali o'zi kiradi va «Arizalar»da tasdiqlanganlari shu yerda ko'rinadi. Xohlasangiz qo'lda ham qo'shasiz."}
                         </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -1063,7 +1158,7 @@ function PollForm({
                             className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-3.5 py-1.5 text-[12.5px] font-medium transition-colors hover:bg-raised"
                         >
                             <Icon name="plus" size={14} />
-                            Nomzod qo&apos;shish
+                            {simple ? "Variant qo'shish" : "Nomzod qo'shish"}
                         </button>
                     </div>
                 </div>
@@ -1092,9 +1187,9 @@ function PollForm({
                                     </select>
                                 )}
                                 <p className="text-[12.5px] text-muted">
-                                    Har qatorga bitta nomzod:{" "}
+                                    Har qatorga bitta {noun}:{" "}
                                     <code className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11.5px] text-text">
-                                        F.I.O. | Mahalla | Tuman
+                                        {simple ? "Variant | Izoh" : "F.I.O. | Mahalla | Tuman"}
                                     </code>{" "}
                                     — Excel&apos;dan ustunlarni nusxalab qo&apos;ysangiz ham
                                     bo&apos;ladi.
@@ -1104,7 +1199,9 @@ function PollForm({
                                     onChange={(event) => setBulk(event.target.value)}
                                     rows={6}
                                     placeholder={
-                                        "Aliyev Vali | Navbahor | Urgut\nKarimova Zuhra | Bog'ishamol | Samarqand shahri"
+                                        simple
+                                            ? "IT va dasturlash\nIngliz tili | Boshlang'ich daraja\nRobototexnika"
+                                            : "Aliyev Vali | Navbahor | Urgut\nKarimova Zuhra | Bog'ishamol | Samarqand shahri"
                                     }
                                     className={cn(INPUT, "mt-3 font-mono text-[13px]")}
                                 />
@@ -1115,7 +1212,7 @@ function PollForm({
                                         disabled={!bulk.trim()}
                                         className="rounded-full bg-invert px-4 py-2 text-[13px] font-medium text-on-invert disabled:opacity-50"
                                     >
-                                        {parseBulk(bulk, districts).length || ""} nomzodni
+                                        {parseBulk(bulk, districts, "", simple).length || ""} {noun}ni
                                         qo&apos;shish
                                     </button>
                                     <button
@@ -1163,7 +1260,12 @@ function PollForm({
                                     />
                                 </div>
 
-                                <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]">
+                                <div
+                                    className={cn(
+                                        "grid min-w-0 flex-1 gap-2",
+                                        !simple && "sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr]",
+                                    )}
+                                >
                                     <input
                                         data-name-input
                                         value={row.name}
@@ -1171,35 +1273,39 @@ function PollForm({
                                             update(row.key, { name: event.target.value })
                                         }
                                         maxLength={150}
-                                        placeholder="F.I.O."
-                                        aria-label={`${index + 1}-nomzod ismi`}
+                                        placeholder={simple ? `${index + 1}-variant` : "F.I.O."}
+                                        aria-label={simple ? `${index + 1}-variant` : `${index + 1}-nomzod ismi`}
                                         className={cn(INPUT, "py-2 font-medium")}
                                     />
-                                    <input
-                                        value={row.mahalla}
-                                        onChange={(event) =>
-                                            update(row.key, { mahalla: event.target.value })
-                                        }
-                                        maxLength={150}
-                                        placeholder="Mahalla"
-                                        aria-label={`${index + 1}-nomzod mahallasi`}
-                                        className={cn(INPUT, "py-2")}
-                                    />
-                                    <select
-                                        value={row.district}
-                                        onChange={(event) =>
-                                            update(row.key, { district: event.target.value })
-                                        }
-                                        aria-label={`${index + 1}-nomzod tumani`}
-                                        className={cn(INPUT, "py-2", !row.district && "text-faint")}
-                                    >
-                                        <option value="">Tuman / shahar</option>
-                                        {districts.map((item) => (
-                                            <option key={item.value} value={item.value}>
-                                                {item.label}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    {!simple && (
+                                        <>
+                                            <input
+                                                value={row.mahalla}
+                                                onChange={(event) =>
+                                                    update(row.key, { mahalla: event.target.value })
+                                                }
+                                                maxLength={150}
+                                                placeholder="Mahalla"
+                                                aria-label={`${index + 1}-nomzod mahallasi`}
+                                                className={cn(INPUT, "py-2")}
+                                            />
+                                            <select
+                                                value={row.district}
+                                                onChange={(event) =>
+                                                    update(row.key, { district: event.target.value })
+                                                }
+                                                aria-label={`${index + 1}-nomzod tumani`}
+                                                className={cn(INPUT, "py-2", !row.district && "text-faint")}
+                                            >
+                                                <option value="">Tuman / shahar</option>
+                                                {districts.map((item) => (
+                                                    <option key={item.value} value={item.value}>
+                                                        {item.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </>
+                                    )}
                                     {categorized && (
                                         <select
                                             value={refs.has(row.category) ? row.category : ""}
@@ -1229,15 +1335,20 @@ function PollForm({
                                             update(row.key, { note: event.target.value })
                                         }
                                         maxLength={300}
-                                        placeholder="Qisqa ma'lumot (ixtiyoriy): yutuqlari, ish tajribasi…"
-                                        aria-label={`${index + 1}-nomzod haqida`}
+                                        placeholder={
+                                            simple
+                                                ? "Izoh (ixtiyoriy)"
+                                                : "Qisqa ma'lumot (ixtiyoriy): yutuqlari, ish tajribasi…"
+                                        }
+                                        aria-label={`${index + 1}-${noun} haqida`}
                                         className={cn(
                                             INPUT,
-                                            "py-2 text-[13px] sm:col-span-2 lg:col-span-3",
+                                            "py-2 text-[13px]",
+                                            !simple && "sm:col-span-2 lg:col-span-3",
                                         )}
                                     />
                                     {row.votes > 0 && (
-                                        <p className="text-[11.5px] text-faint sm:col-span-2 lg:col-span-3">
+                                        <p className={cn("text-[11.5px] text-faint", !simple && "sm:col-span-2 lg:col-span-3")}>
                                             {formatNumber(row.votes)} ta ovoz olgan
                                         </p>
                                     )}
@@ -1262,7 +1373,7 @@ function PollForm({
                     className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-3 text-[13px] text-muted transition-colors hover:border-accent hover:text-text"
                 >
                     <Icon name="plus" size={14} />
-                    Yana nomzod qo&apos;shish
+                    Yana {noun} qo&apos;shish
                 </button>
             </section>
 
@@ -1290,6 +1401,48 @@ function PollForm({
                 </button>
             </div>
         </form>
+    );
+}
+
+/** So'rovnoma turini tanlash kartasi (faqat yangi so'rovnomada). */
+function KindCard({
+    active,
+    icon,
+    title,
+    text,
+    onClick,
+}: {
+    active: boolean;
+    icon: "vote" | "trophy";
+    title: string;
+    text: string;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            className={cn(
+                "flex items-start gap-3 rounded-xl border p-3.5 text-left transition-colors",
+                active
+                    ? "tone-violet border-tone bg-tone-soft"
+                    : "border-line bg-page hover:border-tone-line hover:bg-raised",
+            )}
+        >
+            <span
+                className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-lg",
+                    active ? "tone-violet bg-tone text-page" : "bg-surface text-muted",
+                )}
+            >
+                <Icon name={icon} size={17} />
+            </span>
+            <span className="min-w-0">
+                <span className={cn("block text-[14px] font-semibold", active && "text-tone-text")}>{title}</span>
+                <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{text}</span>
+            </span>
+        </button>
     );
 }
 

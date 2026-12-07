@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import { ContestBoard } from "@/components/polls/contest-board";
 import { PollBoard } from "@/components/polls/poll-board";
+import { isSimplePoll, optionsNoun } from "@/components/polls/poll-ui";
+import { SimpleBoard } from "@/components/polls/simple-board";
 import { ApiError, getPoll } from "@/lib/api";
 import { shareMetadata } from "@/lib/seo";
 
@@ -26,8 +28,8 @@ export async function generateMetadata({
             description:
                 poll.description ||
                 (poll.is_closed
-                    ? `${poll.options_count} nomzod. Ovoz berish yakunlangan — natijalarni ko'ring.`
-                    : `${poll.options_count} nomzod. Ovoz bering — reyting har bir ovoz bilan yangilanadi.`),
+                    ? `${poll.options_count} ${optionsNoun(poll)}. Ovoz berish yakunlangan — natijalarni ko'ring.`
+                    : `${poll.options_count} ${optionsNoun(poll)}. Ovoz bering — natijalar har bir ovoz bilan yangilanadi.`),
             // Faqat muqova: nomzod surati «peshqadam» bo'lib ko'rinib qolmasin
             image: poll.image,
             path: `/sorovnomalar/${poll.slug}`,
@@ -50,6 +52,8 @@ export default async function PollPage({ params }: PageProps<"/sorovnomalar/[slu
         throw error;
     }
 
+    // Oddiy so'rovnoma — savol va variantlar
+    if (isSimplePoll(poll)) return <SimpleBoard initial={poll} />;
     // Yo'nalishli (nominatsiyali) so'rovnoma — yetakchilar tanlovi ko'rinishi
     return poll.categories?.length ? <ContestBoard initial={poll} /> : <PollBoard initial={poll} />;
 }

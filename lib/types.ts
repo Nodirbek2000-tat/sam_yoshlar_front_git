@@ -555,9 +555,14 @@ export type PollCategory = {
     total_votes: number | null;
 };
 
+/** Oddiy — istalgan savol, variantlarni admin yozadi; tanlov — nomzodlar ariza beradi. */
+export type PollKind = "simple" | "contest";
+
 export type Poll = {
     id: number;
     slug: string;
+    /** Eski keshlangan javobda bo'lmasligi mumkin — unda tanlov deb olinadi */
+    kind?: PollKind;
     title: string;
     description: string;
     image: string | null;
