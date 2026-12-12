@@ -54,6 +54,7 @@ const ROLE_TONE: Record<string, string> = {
     yosh: "tone-blue",
     entrepreneur: "tone-amber",
     startupper: "tone-violet",
+    investor: "tone-emerald",
     organization: "tone-emerald",
     admin: "tone-rose",
 };

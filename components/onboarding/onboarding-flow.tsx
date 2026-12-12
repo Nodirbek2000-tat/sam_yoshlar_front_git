@@ -45,6 +45,13 @@ const ROLE_META: Record<string, { slug: string; hint: string; opens: string[]; t
         opens: ["Startap anketasi", "Investorlarga ko'rinish", "Pitch yuklash"],
         tone: "orange",
     },
+    // Anketa yo'q — tanlashi bilan kabinet ochiladi
+    investor: {
+        slug: "ic-money",
+        hint: "Istiqbolli loyihalarga sarmoya kiritaman",
+        opens: ["Startaplar ro'yxati", "Startapga investitsiya taklifi", "Takliflar tarixi"],
+        tone: "emerald",
+    },
 };
 
 const STUDY_OPTIONS: {
@@ -268,7 +275,7 @@ export function OnboardingFlow({
                             ochadi. Tadbirkor va startupperdan qisqa anketa so&apos;raladi.
                         </p>
 
-                        <div className="mt-8 grid gap-3 md:grid-cols-3">
+                        <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                             {roles.map((item, index) => {
                                 const meta = ROLE_META[item.value];
                                 if (!meta) return null;

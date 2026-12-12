@@ -48,7 +48,7 @@ export default async function RegisterPage() {
             points={[
                 "Parol o'ylab topish shart emas",
                 "Bir daqiqada — bot kod beradi",
-                "Yosh, tadbirkor yoki startupper sifatida",
+                "Yosh, tadbirkor, startupper yoki investor sifatida",
             ]}
         >
             <h1 className="text-3xl font-bold">Ro&apos;yxatdan o&apos;tish</h1>

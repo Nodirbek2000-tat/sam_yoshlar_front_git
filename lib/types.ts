@@ -30,7 +30,7 @@ export type ProblemQuestion = Choice & {
     short: string;
 };
 
-export type Role = "yosh" | "entrepreneur" | "startupper" | "organization" | "admin";
+export type Role = "yosh" | "entrepreneur" | "startupper" | "investor" | "organization" | "admin";
 
 export type Country = { value: string; label: string; short: string; color: string };
 

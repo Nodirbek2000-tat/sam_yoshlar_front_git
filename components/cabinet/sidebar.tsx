@@ -23,7 +23,7 @@ type Item = {
 };
 
 /** Tashkilot emas — oddiy odamlar (asosiy roli qanday bo'lishidan qat'i nazar) */
-const PEOPLE = ["yosh", "entrepreneur", "startupper", "admin"];
+const PEOPLE = ["yosh", "entrepreneur", "startupper", "investor", "admin"];
 
 export type Counts = {
     initiatives: number;
