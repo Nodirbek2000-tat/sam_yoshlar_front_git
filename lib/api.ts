@@ -20,6 +20,8 @@ import type {
     FundedList,
     LaureateDetail,
     LaureateList,
+    LessonDetail,
+    LessonList,
     OfficeStartupDetail,
     OfficeStartupList,
     Poll,
@@ -255,6 +257,17 @@ export const getPoll = (slug: string) =>
 /** Nomzod ariza sahifasi — har safar yangisi (qabul yopilgani darhol bilinsin). */
 export const getPollApply = (token: string) =>
     apiFetch<PollApplyInfo>(`/polls/ariza/${encodeURIComponent(token)}/`, { revalidate: 0 });
+
+/** Startap darsliklari: bo'limlar va darslar (panel o'zgartirsa `lessons` yorlig'i tozalanadi). */
+export const getLessons = () =>
+    apiFetch<LessonList>("/darsliklar/", { revalidate: 300, tags: ["lessons"] });
+
+/** Bitta dars: doska qadamlari, test savollari (javobsiz) va qo'shni darslar. */
+export const getLesson = (slug: string) =>
+    apiFetch<LessonDetail>(`/darsliklar/${encodeURIComponent(slug)}/`, {
+        revalidate: 300,
+        tags: ["lessons"],
+    });
 
 export const getProblems = () =>
     apiFetch<Paginated<Problem>>("/problems/", { revalidate: 60, tags: ["problems"] });

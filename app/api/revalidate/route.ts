@@ -26,6 +26,7 @@ const ALLOWED = new Set([
     "funded",
     "businesses",
     "reference",
+    "lessons",
 ]);
 
 /**

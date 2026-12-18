@@ -15,6 +15,7 @@ const SECTIONS: { title: string; links: { href: string; label: string }[] }[] = 
             { href: "/tadbirkorlar", label: "Tadbirkorlar" },
             { href: "/startaplar", label: "Startaplar" },
             { href: "/startuplar-ofisi", label: "Samarqand startuplar ofisi" },
+            { href: "/darsliklar", label: "Startap darsliklari" },
             { href: "/tengdoshlar", label: "Chet eldagi tengdoshim" },
         ],
     },

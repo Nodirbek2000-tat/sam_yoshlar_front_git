@@ -41,6 +41,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
             { href: "/nazorat/yangiliklar", label: "Yangiliklar", icon: "news" },
             { href: "/nazorat/tadbirlar", label: "Tadbirlar", icon: "calendar" },
             { href: "/nazorat/elonlar", label: "E'lonlar", icon: "megaphone" },
+            { href: "/nazorat/darsliklar", label: "Startap darsliklari", icon: "graduation" },
         ],
     },
     {

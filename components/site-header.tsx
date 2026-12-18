@@ -30,6 +30,7 @@ const NAV: { href: string; label: string; icon: IconName }[] = [
     { href: "/tashabbuslar", label: "Tashabbuslar", icon: "spark" },
     { href: "/tadbirkorlar", label: "Tadbirkorlar", icon: "briefcase" },
     { href: "/startaplar", label: "Startaplar", icon: "rocket" },
+    { href: "/darsliklar", label: "Darsliklar", icon: "graduation" },
     { href: "/tengdoshlar", label: "Tengdoshlar", icon: "globe" },
 ];
 

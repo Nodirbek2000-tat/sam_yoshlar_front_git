@@ -752,3 +752,127 @@ export type FundedList = {
     totals: { UZS: number; USD: number };
     results: FundedStartup[];
 };
+
+/* --------------------------------------------------------------------------
+   Startap darsliklari («AI doska»)
+   -------------------------------------------------------------------------- */
+
+/** Doskadagi band: lucide ikonka nomi (`chart-column`) va qisqa yozuv */
+export type LessonBoardItem = { icon: string; label: string };
+
+export type LessonBoard = {
+    heading?: string;
+    note?: string;
+    items?: LessonBoardItem[];
+};
+
+export type LessonStep = {
+    id: number;
+    order: number;
+    /** Ovozli matn — pastda subtitr bo'lib chiqadi */
+    narration: string;
+    board: LessonBoard;
+    /** Ovoz fayli (to'liq manzil) yoki `null` — unda taymer bilan ko'rsatiladi */
+    audio: string | null;
+    /** Qadam davomiyligi (ovozdan yoki matn uzunligidan) */
+    seconds: number;
+};
+
+export type LessonCard = {
+    id: number;
+    slug: string;
+    title: string;
+    summary: string;
+    icon: string;
+    steps_count: number;
+    minutes: number;
+    /** Hamma qadamning ovozi bor */
+    has_audio: boolean;
+};
+
+export type LessonModule = {
+    id: number;
+    slug: string;
+    title: string;
+    description: string;
+    icon: string;
+    lessons: LessonCard[];
+};
+
+export type LessonList = { modules: LessonModule[]; total: number };
+
+export type LessonLink = { slug: string; title: string };
+
+export type LessonQuizQuestion = { id: number; text: string; options: string[] };
+
+export type LessonDetail = LessonCard & {
+    module: { slug: string; title: string };
+    steps: LessonStep[];
+    quiz: LessonQuizQuestion[];
+    prev: LessonLink | null;
+    next: LessonLink | null;
+    ai_enabled: boolean;
+};
+
+export type LessonQuizResult = {
+    score: number;
+    total: number;
+    results: {
+        id: number;
+        chosen: number;
+        correct: number;
+        is_correct: boolean;
+        explanation: string;
+    }[];
+};
+
+export type LessonAnswer = { answer: string; remaining: number };
+
+/** Panel: test savoli to'g'ri javobi bilan */
+export type PanelLessonQuiz = {
+    text: string;
+    options: string[];
+    correct: number;
+    explanation: string;
+};
+
+export type PanelLesson = LessonCard & {
+    /** Bo'lim id */
+    module: number;
+    order: number;
+    is_published: boolean;
+    steps: LessonStep[];
+    quiz: PanelLessonQuiz[];
+    attempts: number;
+    ai_questions: number;
+};
+
+export type PanelLessonData = {
+    modules: { id: number; title: string; icon: string }[];
+    lessons: PanelLesson[];
+    ai_enabled: boolean;
+    voice_enabled: boolean;
+};
+
+export type PanelLessonQuestion = {
+    id: number;
+    lesson: string;
+    lesson_slug: string;
+    user: string;
+    question: string;
+    answer: string;
+    status: "answered" | "failed";
+    created_at: string;
+};
+
+export type PanelLessonQuizStat = {
+    lesson: string;
+    attempts: number;
+    people: number;
+    avg_percent: number;
+};
+
+export type PanelLessonQuestions = {
+    questions: PanelLessonQuestion[];
+    quiz_stats: PanelLessonQuizStat[];
+};

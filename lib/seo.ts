@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 
 import { plainText } from "./format";
 import { businessPath, officeStartupPath, startupPath } from "./links";
-import type { Event, News, OfficeStartupDetail, PublicBusinessDetail, PublicStartupDetail } from "./types";
+import type {
+    Event,
+    LessonDetail,
+    News,
+    OfficeStartupDetail,
+    PublicBusinessDetail,
+    PublicStartupDetail,
+} from "./types";
 
 /** Saytning tashqi manzili — sitemap va canonical havolalar shundan yasaladi. */
 export const SITE_URL = (
@@ -283,5 +290,32 @@ export function businessSchema(business: PublicBusinessDetail) {
         ...(business.owner_name ? { founder: { "@type": "Person", name: business.owner_name } } : {}),
         address: samarqandAddress(business.district || business.region_display, business.address),
         areaServed: "Samarqand",
+    };
+}
+
+/**
+ * Startap darsi: Google uni bepul o'quv materiali (LearningResource) sifatida
+ * taniydi — davomiyligi, tili va qaysi bo'limga tegishliligi bilan.
+ */
+export function lessonSchema(lesson: LessonDetail) {
+    return {
+        "@context": "https://schema.org",
+        "@type": "LearningResource",
+        name: lesson.title,
+        description: shareText(lesson.summary, 500) || undefined,
+        url: absoluteUrl(`/darsliklar/${lesson.slug}`),
+        inLanguage: "uz",
+        learningResourceType: "video darslik",
+        educationalLevel: "Boshlang'ich",
+        isAccessibleForFree: true,
+        timeRequired: `PT${Math.max(1, lesson.minutes)}M`,
+        about: ["startap", "tadbirkorlik", lesson.module.title],
+        isPartOf: {
+            "@type": "Course",
+            name: "Startap darsliklari",
+            url: absoluteUrl("/darsliklar"),
+            provider: PUBLISHER,
+        },
+        publisher: PUBLISHER,
     };
 }

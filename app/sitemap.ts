@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getLessons } from "@/lib/api";
 import { businessPath, officeStartupPath, startupPath } from "@/lib/links";
 import { SITE_URL } from "@/lib/seo";
 import type {
@@ -61,7 +61,7 @@ function entry(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-    const [news, events, announcements, initiatives, startups, businesses, peers, polls, office, laureates] =
+    const [news, events, announcements, initiatives, startups, businesses, peers, polls, office, laureates, lessons] =
         await Promise.all([
             collect<News>("/news/"),
             collect<Event>("/events/"),
@@ -73,6 +73,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             collect<Poll>("/polls/"),
             collect<OfficeStartup>("/startuplar-ofisi/"),
             collect<Laureate>("/vorislar/"),
+            // Darslar sahifalanmaydi — bo'limlar ichida bitta ro'yxat
+            getLessons()
+                .then((data) => data.modules.flatMap((module) => module.lessons))
+                .catch(() => []),
         ]);
 
     const pages: MetadataRoute.Sitemap = [
@@ -88,6 +92,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         entry("/startaplar", undefined, 0.8),
         entry("/startuplar-ofisi", undefined, 0.8),
         entry("/mirzo-ulugbek-vorislari", undefined, 0.8),
+        entry("/darsliklar", undefined, 0.8),
         entry("/tengdoshlar", undefined, 0.8),
     ];
 
@@ -97,6 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...events.map((item) => entry(`/tadbirlar/${item.slug}`, item.starts_at, 0.7, "weekly")),
         ...office.map((item) => entry(officeStartupPath(item), item.created_at, 0.6, "monthly")),
         ...laureates.map((item) => entry(`/mirzo-ulugbek-vorislari/${item.id}`, undefined, 0.6, "monthly")),
+        ...lessons.map((item) => entry(`/darsliklar/${item.slug}`, undefined, 0.7, "monthly")),
         ...polls.map((item) => entry(`/sorovnomalar/${item.slug}`, item.created_at, 0.8, "daily")),
         ...announcements.map((item) =>
             entry(`/elonlar/${item.slug}`, item.posted_at, 0.8, "weekly"),
