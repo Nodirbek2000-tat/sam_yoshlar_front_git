@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Clock, Layers, Volume2 } from "lucide-react";
+import { Clapperboard, ChevronLeft, ChevronRight, Clock, Layers, Volume2 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { LessonAsk } from "@/components/lessons/lesson-ask";
 import { LessonPlayer } from "@/components/lessons/lesson-player";
 import { LessonQuiz } from "@/components/lessons/lesson-quiz";
+import { LessonVideo, LessonVideoSoon } from "@/components/lessons/lesson-video";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ApiError, getLesson } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -26,7 +27,9 @@ export async function generateMetadata({ params }: PageProps<"/darsliklar/[slug]
             title: `${lesson.title} — startap darsi`,
             description:
                 lesson.summary ||
-                `«${lesson.module.title}» bo'limidan ${lesson.steps_count} qadamli qisqa dars: AI doska, test va AI yordamchi.`,
+                (lesson.has_video
+                    ? `«${lesson.module.title}» bo'limidan ~${lesson.minutes} daqiqalik video dars va qisqa test.`
+                    : `«${lesson.module.title}» bo'limidan ${lesson.steps_count} qadamli qisqa dars va test.`),
             path: `/darsliklar/${lesson.slug}`,
         });
     } catch {
@@ -45,6 +48,10 @@ export default async function LessonPage({ params }: PageProps<"/darsliklar/[slu
         if (error instanceof ApiError && error.status === 404) notFound();
         throw error;
     }
+
+    const hasQuiz = lesson.quiz.length > 0;
+    // AI yordamchi serverda ulanmagan bo'lsa — umuman ko'rsatilmaydi
+    const showAsk = lesson.ai_enabled;
 
     return (
         <>
@@ -79,17 +86,25 @@ export default async function LessonPage({ params }: PageProps<"/darsliklar/[slu
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page/70 px-3 py-1">
                             <Clock size={13} aria-hidden />~{lesson.minutes} daqiqa
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page/70 px-3 py-1">
-                            <Layers size={13} aria-hidden />
-                            {lesson.steps_count} qadam
-                        </span>
+                        {lesson.has_video && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-soft px-3 py-1 font-medium text-tone-text">
+                                <Clapperboard size={13} aria-hidden />
+                                Video
+                            </span>
+                        )}
+                        {!lesson.has_video && lesson.steps_count > 0 && (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page/70 px-3 py-1">
+                                <Layers size={13} aria-hidden />
+                                {lesson.steps_count} qadam
+                            </span>
+                        )}
                         {lesson.has_audio && (
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-tone-soft px-3 py-1 font-medium text-tone-text">
                                 <Volume2 size={13} aria-hidden />
                                 ovozli
                             </span>
                         )}
-                        {lesson.quiz.length > 0 && (
+                        {hasQuiz && (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page/70 px-3 py-1">
                                 {lesson.quiz.length} ta test savoli
                             </span>
@@ -101,34 +116,38 @@ export default async function LessonPage({ params }: PageProps<"/darsliklar/[slu
             {/* ------------------------------------------------ Pleyer */}
             <section className="container-page py-6 md:py-8">
                 <div className="mx-auto max-w-5xl">
-                    {lesson.steps.length ? (
+                    {lesson.video ? (
+                        <LessonVideo lesson={lesson} src={lesson.video} />
+                    ) : lesson.steps.length ? (
                         <LessonPlayer lesson={lesson} />
                     ) : (
-                        <p className="rounded-3xl border border-dashed border-line py-16 text-center text-[14px] text-muted">
-                            Bu dars hali tayyorlanmoqda.
-                        </p>
+                        <LessonVideoSoon hasQuiz={hasQuiz} />
                     )}
                 </div>
             </section>
 
             {/* ------------------------------------------------ Test va AI */}
-            <section className="container-page pb-10">
-                <div
-                    className={cn(
-                        "mx-auto grid max-w-5xl items-start gap-5",
-                        lesson.quiz.length > 0 && "lg:grid-cols-[1.35fr_1fr]",
-                    )}
-                >
-                    {lesson.quiz.length > 0 && (
-                        <div id="test" className="scroll-mt-24">
-                            <LessonQuiz slug={lesson.slug} questions={lesson.quiz} />
-                        </div>
-                    )}
-                    <div className="lg:sticky lg:top-24">
-                        <LessonAsk slug={lesson.slug} enabled={lesson.ai_enabled} />
+            {(hasQuiz || showAsk) && (
+                <section className="container-page pb-10">
+                    <div
+                        className={cn(
+                            "mx-auto grid items-start gap-5",
+                            hasQuiz && showAsk ? "max-w-5xl lg:grid-cols-[1.35fr_1fr]" : hasQuiz ? "max-w-3xl" : "max-w-5xl",
+                        )}
+                    >
+                        {hasQuiz && (
+                            <div id="test" className="scroll-mt-24">
+                                <LessonQuiz slug={lesson.slug} questions={lesson.quiz} />
+                            </div>
+                        )}
+                        {showAsk && (
+                            <div className="lg:sticky lg:top-24">
+                                <LessonAsk slug={lesson.slug} />
+                            </div>
+                        )}
                     </div>
-                </div>
-            </section>
+                </section>
+            )}
 
             {/* ------------------------------------------------ Qo'shni darslar */}
             {(lesson.prev || lesson.next) && (

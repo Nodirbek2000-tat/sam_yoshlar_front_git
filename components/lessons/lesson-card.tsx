@@ -1,4 +1,4 @@
-import { Clock, Layers, Volume2 } from "lucide-react";
+import { Clapperboard, Clock, Layers, Volume2 } from "lucide-react";
 import Link from "next/link";
 
 import { cn } from "@/lib/cn";
@@ -51,13 +51,21 @@ export function LessonCard({
             )}
 
             <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-4 text-[12.5px] text-muted">
+                {lesson.has_video && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-tone px-2 py-0.5 font-medium text-white">
+                        <Clapperboard size={12} aria-hidden />
+                        Video
+                    </span>
+                )}
                 <span className="inline-flex items-center gap-1">
                     <Clock size={13} aria-hidden />~{lesson.minutes} daqiqa
                 </span>
-                <span className="inline-flex items-center gap-1">
-                    <Layers size={13} aria-hidden />
-                    {lesson.steps_count} qadam
-                </span>
+                {!lesson.has_video && lesson.steps_count > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                        <Layers size={13} aria-hidden />
+                        {lesson.steps_count} qadam
+                    </span>
+                )}
                 {lesson.has_audio && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-tone-soft px-2 py-0.5 font-medium text-tone-text">
                         <Volume2 size={12} aria-hidden />

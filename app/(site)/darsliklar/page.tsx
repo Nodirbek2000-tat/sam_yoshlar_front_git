@@ -1,4 +1,4 @@
-import { Bot, GraduationCap, ListChecks, PenTool } from "lucide-react";
+import { Clapperboard, GraduationCap, ListChecks, Smartphone } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -17,11 +17,11 @@ export const metadata: Metadata = {
     alternates: { canonical: "/darsliklar" },
     title: { absolute: "Startap darsliklari — bepul video darslar | Samarqand yoshlari" },
     description:
-        "G'oyani tekshirish, mijoz topish, sotuv, moliya va investorga taqdimot: qisqa «AI doska» video darslari, test va AI yordamchi. Yosh tadbirkorlar uchun bepul.",
+        "G'oyani tekshirish, mijoz topish, sotuv, moliya va investorga taqdimot: qisqa video darslar va test. Yosh tadbirkorlar uchun bepul.",
     openGraph: {
         title: "Startap darsliklari — bepul video darslar",
         description:
-            "Qisqa «AI doska» darslari: g'oyadan birinchi sotuvgacha. Har dars oxirida test va AI yordamchi.",
+            "Qisqa video darslar: g'oyadan birinchi sotuvgacha. Har dars oxirida bilimingizni tekshiradigan test.",
         url: "/darsliklar",
         type: "website",
         locale: "uz_UZ",
@@ -30,9 +30,9 @@ export const metadata: Metadata = {
 };
 
 const FEATURES = [
-    { icon: PenTool, tone: "tone-emerald", title: "AI doska", text: "Har mavzu doskada chizib, ovoz bilan tushuntiriladi." },
+    { icon: Clapperboard, tone: "tone-emerald", title: "Video dars", text: "Har mavzu qisqa videoda sodda tilda, misollar bilan tushuntiriladi." },
     { icon: ListChecks, tone: "tone-violet", title: "Qisqa test", text: "Dars oxirida bilimingizni darhol tekshiring." },
-    { icon: Bot, tone: "tone-cyan", title: "AI'dan so'rang", text: "Tushunmagan joyingizni yozing — AI tushuntiradi." },
+    { icon: Smartphone, tone: "tone-cyan", title: "Istalgan joyda", text: "Telefon yoki kompyuterdan, o'zingizga qulay vaqtda ko'ring." },
 ];
 
 export default async function LessonsPage() {
@@ -51,7 +51,7 @@ export default async function LessonsPage() {
                         G&apos;oyadan startapgacha — <span className="text-accent">qadamma-qadam</span>
                     </>
                 }
-                lead="Qisqa video darslar «AI doska» uslubida: mavzu chizib tushuntiriladi, oxirida test bor, savolingizni esa AI yordamchiga berasiz."
+                lead="Qisqa video darslar: har mavzu sodda tilda, misollar bilan tushuntiriladi, oxirida esa bilimingizni tekshiradigan test bor."
                 action={
                     total > 0 ? (
                         <div className="flex flex-wrap gap-2 text-[13px]">

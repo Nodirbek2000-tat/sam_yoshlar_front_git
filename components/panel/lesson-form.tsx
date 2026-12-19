@@ -1,19 +1,22 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Plus, Trash2, Volume2 } from "lucide-react";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { BOARD_ICONS, BoardIcon } from "@/components/lessons/board-icons";
+import { LessonVideoField, VIDEO_MAX_MB, formatMegabytes, type PickedVideo } from "@/components/panel/lesson-video-field";
 import { Field, INPUT } from "@/components/panel/ui";
 import { cn } from "@/lib/cn";
 import type { PanelLesson, PanelLessonData } from "@/lib/types";
+import { UploadAborted, uploadForm, type UploadHandle } from "@/lib/upload";
 
 /**
  * Panel: darsni yaratish va tahrirlash.
  *
- * Dars = oddiy maydonlar + doska qadamlari + test. Qadamlar pozitsiya bo'yicha
- * saqlanadi: matni o'zgarmagan qadamning ovozi qoladi, o'zgarganiniki o'chadi
- * (keyin «Ovozlashtirish» bilan qayta yoziladi).
+ * Dars = oddiy maydonlar + video (o'zimiz montaj qilgan) + ixtiyoriy doska
+ * qadamlari + test. Forma doim `multipart/form-data` bo'lib ketadi (qadam va
+ * test — JSON matn), video tanlansa yuklanish foizi ko'rsatiladi.
+ * Qadamlar pozitsiya bo'yicha saqlanadi: matni o'zgarmagan qadamning ovozi qoladi.
  */
 
 /** Backend cheklovlari (`apps/api/lesson_views.py`) */
@@ -51,7 +54,8 @@ const emptyQuestion = (): QuestionDraft => ({
 });
 
 function stepsOf(lesson: PanelLesson | null): StepDraft[] {
-    if (!lesson?.steps.length) return [emptyStep()];
+    // Qadamlar ixtiyoriy: video darsda bo'sh qolishi mumkin
+    if (!lesson?.steps.length) return [];
     return lesson.steps.map((step) => ({
         key: `s${step.id}`,
         narration: step.narration,
@@ -99,8 +103,26 @@ export function LessonForm({
     const [published, setPublished] = useState(lesson?.is_published ?? false);
     const [steps, setSteps] = useState<StepDraft[]>(() => stepsOf(lesson));
     const [quiz, setQuiz] = useState<QuestionDraft[]>(() => quizOf(lesson));
+    const [video, setVideo] = useState<PickedVideo | null>(null);
+    const [removeVideo, setRemoveVideo] = useState(false);
+    const [videoMinutes, setVideoMinutes] = useState(lesson?.video_minutes ? String(lesson.video_minutes) : "");
     const [busy, setBusy] = useState(false);
+    /** Video yuklanish foizi; `null` — video yuborilmayapti */
+    const [progress, setProgress] = useState<number | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const uploadRef = useRef<UploadHandle | null>(null);
+
+    // Forma yopilsa (yoki sahifadan chiqilsa) yarim yuklangan so'rov to'xtatiladi
+    useEffect(() => () => uploadRef.current?.abort(), []);
+
+    // Video yuklanayotganda varaqni yopishdan oldin ogohlantirish
+    const uploading = progress !== null;
+    useEffect(() => {
+        if (!uploading) return;
+        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+        window.addEventListener("beforeunload", warn);
+        return () => window.removeEventListener("beforeunload", warn);
+    }, [uploading]);
 
     /* ---------------------------------------------------------- Qadamlar */
 
@@ -138,7 +160,6 @@ export function LessonForm({
     function validate(): string | null {
         if (!moduleId) return "Bo'limni tanlang.";
         if (!title.trim()) return "Dars nomini yozing.";
-        if (!steps.length) return "Kamida bitta qadam bo'lsin.";
         const silent = steps.findIndex((step) => !step.narration.trim());
         if (silent >= 0) return `${silent + 1}-qadam: ovozli matnni yozing.`;
         for (const [at, question] of quiz.entries()) {
@@ -161,55 +182,81 @@ export function LessonForm({
             return;
         }
 
-        const payload = {
-            module: Number(moduleId),
-            title: title.trim(),
-            summary: summary.trim(),
-            icon,
-            order: Number(order) || 0,
-            is_published: published,
-            steps: steps.map((step) => ({
-                narration: step.narration.trim(),
-                board: {
-                    heading: step.heading.trim(),
-                    note: step.note.trim(),
-                    items: step.items
-                        .filter((item) => item.label.trim())
-                        .map((item) => ({ icon: item.icon, label: item.label.trim() })),
-                },
-            })),
-            quiz: quiz.map((question) => ({
-                text: question.text.trim(),
-                options: question.options.map((option) => option.text.trim()),
-                correct: question.correct,
-                explanation: question.explanation.trim(),
-            })),
-        };
+        const form = new FormData();
+        form.append("module", moduleId);
+        form.append("title", title.trim());
+        form.append("summary", summary.trim());
+        form.append("icon", icon);
+        form.append("order", String(Number(order) || 0));
+        form.append("is_published", published ? "true" : "false");
+        form.append("video_minutes", videoMinutes.trim());
+        if (video) form.append("video", video.file, video.file.name);
+        else if (removeVideo) form.append("remove_video", "true");
+        form.append(
+            "steps",
+            JSON.stringify(
+                steps.map((step) => ({
+                    narration: step.narration.trim(),
+                    board: {
+                        heading: step.heading.trim(),
+                        note: step.note.trim(),
+                        items: step.items
+                            .filter((item) => item.label.trim())
+                            .map((item) => ({ icon: item.icon, label: item.label.trim() })),
+                    },
+                })),
+            ),
+        );
+        form.append(
+            "quiz",
+            JSON.stringify(
+                quiz.map((question) => ({
+                    text: question.text.trim(),
+                    options: question.options.map((option) => option.text.trim()),
+                    correct: question.correct,
+                    explanation: question.explanation.trim(),
+                })),
+            ),
+        );
 
         setBusy(true);
         setError(null);
+        setProgress(video ? 0 : null);
+        const handle = uploadForm(
+            lesson ? `/api/proxy/panel/darsliklar/${lesson.id}` : "/api/proxy/panel/darsliklar",
+            lesson ? "PATCH" : "POST",
+            form,
+            (percent) => {
+                if (video) setProgress(percent);
+            },
+        );
+        uploadRef.current = handle;
         try {
-            const response = await fetch(
-                lesson ? `/api/proxy/panel/darsliklar/${lesson.id}` : "/api/proxy/panel/darsliklar",
-                {
-                    method: lesson ? "PATCH" : "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload),
-                },
-            );
-            const data = (await response.json().catch(() => null)) as
-                | (PanelLesson & { detail?: string })
-                | Record<string, string[]>
-                | null;
-            if (!response.ok || !data) {
-                setError(firstError(data) ?? "Saqlab bo'lmadi. Qayta urinib ko'ring.");
+            const { status, data } = await handle.promise;
+            if (status === 413) {
+                setError(`Fayl juda katta — ${VIDEO_MAX_MB} MB gacha video yuklang (720p, MP4 tavsiya).`);
+                return;
+            }
+            if (status < 200 || status >= 300 || !data) {
+                setError(
+                    firstError(data) ??
+                        (status >= 500
+                            ? "Serverda xatolik. Birozdan keyin qayta urinib ko'ring."
+                            : "Saqlab bo'lmadi. Qayta urinib ko'ring."),
+                );
                 return;
             }
             onDone(lesson ? "Dars saqlandi." : "Dars qo'shildi.", data as PanelLesson);
-        } catch {
-            setError("Tarmoqda xatolik. Qayta urinib ko'ring.");
+        } catch (failure) {
+            setError(
+                failure instanceof UploadAborted
+                    ? "Yuklash to'xtatildi. Qaytadan «Saqlash»ni bosing."
+                    : "Tarmoqda xatolik — video yuklanmadi. Internetni tekshirib, qayta urinib ko'ring.",
+            );
         } finally {
+            uploadRef.current = null;
             setBusy(false);
+            setProgress(null);
         }
     }
 
@@ -263,10 +310,26 @@ export function LessonForm({
                 </div>
             </div>
 
+            {/* ------------------------------------------------ Video */}
+            <SectionTitle
+                title="Dars videosi"
+                hint={`O'zingiz yozib, montaj qilgan videoni yuklang. Tavsiya: 720p, MP4, ${VIDEO_MAX_MB} MB gacha.`}
+            />
+            <LessonVideoField
+                current={lesson?.video ?? null}
+                picked={video}
+                onPick={setVideo}
+                removed={removeVideo}
+                onRemoved={setRemoveVideo}
+                minutes={videoMinutes}
+                onMinutes={setVideoMinutes}
+                disabled={busy}
+            />
+
             {/* ------------------------------------------------ Qadamlar */}
             <SectionTitle
-                title={`Doska qadamlari (${steps.length})`}
-                hint="Har qadam: ovozli matn (pastda subtitr), doskadagi sarlavha, yashil izoh va 4 tagacha band."
+                title={`Doska qadamlari (ixtiyoriy — video bo'lmasa) · ${steps.length}`}
+                hint="Video bo'lmasa, dars shu qadamlar bilan «doska» bo'lib ko'rsatiladi. Video bo'lsa — qadamlar «Dars matni» konspekti bo'ladi. Bo'sh qoldirsangiz ham bo'ladi."
             />
             <ol className="mt-3 space-y-3">
                 {steps.map((step, at) => {
@@ -305,7 +368,6 @@ export function LessonForm({
                                     <SmallButton
                                         label="Qadamni o'chirish"
                                         danger
-                                        disabled={steps.length === 1}
                                         onClick={() => setSteps((list) => list.filter((item) => item.key !== step.key))}
                                     >
                                         <Trash2 size={14} aria-hidden />
@@ -481,26 +543,67 @@ export function LessonForm({
                     {error}
                 </p>
             )}
+            {progress !== null && video && <UploadProgress percent={progress} size={video.file.size} />}
             <div className="mt-6 flex flex-wrap items-center gap-2.5 border-t border-line pt-5">
                 <button
                     type="submit"
                     disabled={busy}
                     className="inline-flex items-center gap-2 rounded-full bg-invert px-5 py-2.5 text-[13.5px] font-medium text-on-invert transition-opacity hover:opacity-90 disabled:opacity-50"
                 >
-                    {busy ? "Saqlanmoqda…" : lesson ? "Saqlash" : "Darsni qo'shish"}
+                    {progress !== null
+                        ? progress < 100
+                            ? `Yuklanmoqda… ${progress}%`
+                            : "Saqlanmoqda…"
+                        : busy
+                          ? "Saqlanmoqda…"
+                          : lesson
+                            ? "Saqlash"
+                            : "Darsni qo'shish"}
                 </button>
                 <button
                     type="button"
-                    onClick={onCancel}
-                    className="rounded-full px-4 py-2.5 text-[13.5px] text-muted transition-colors hover:bg-surface hover:text-text"
+                    onClick={() => (busy ? uploadRef.current?.abort() : onCancel())}
+                    disabled={busy && progress === null}
+                    className="rounded-full disabled:opacity-40 px-4 py-2.5 text-[13.5px] text-muted transition-colors hover:bg-surface hover:text-text"
                 >
-                    Bekor qilish
+                    {busy && progress !== null ? "Yuklashni to'xtatish" : "Bekor qilish"}
                 </button>
                 {!published && (
                     <span className="text-[12.5px] text-faint">Qoralama — saytda ko&apos;rinmaydi.</span>
                 )}
             </div>
         </form>
+    );
+}
+
+/** Video yuklanish chizig'i: foiz, hajm va 100% dan keyin «server saqlamoqda». */
+function UploadProgress({ percent, size }: { percent: number; size: number }) {
+    const done = percent >= 100;
+    return (
+        <div className="tone-emerald mt-5 rounded-xl bg-tone-soft px-4 py-3" role="status" aria-live="polite">
+            <div className="flex items-center justify-between gap-3 text-[13px] text-tone-text">
+                <span className="font-medium">
+                    {done ? "Video yuklandi — server saqlamoqda…" : `Video yuklanmoqda: ${percent}%`}
+                </span>
+                <span className="tabular-nums">
+                    {formatMegabytes((size * Math.min(100, percent)) / 100)} / {formatMegabytes(size)}
+                </span>
+            </div>
+            <div
+                className="mt-2.5 h-2 overflow-hidden rounded-full bg-tone-line"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={percent}
+                aria-label="Video yuklanishi"
+            >
+                <div
+                    className={cn("h-full rounded-full bg-tone transition-[width] duration-300", done && "animate-pulse")}
+                    style={{ width: `${percent}%` }}
+                />
+            </div>
+            <p className="mt-2 text-[12px] text-muted">Katta video bir necha daqiqa olishi mumkin — sahifani yopmang.</p>
+        </div>
     );
 }
 

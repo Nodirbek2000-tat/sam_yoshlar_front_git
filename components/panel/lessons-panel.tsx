@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Mic, Pencil, Trash2, WandSparkles } from "lucide-react";
+import { Clapperboard, ExternalLink, Mic, Pencil, Trash2, WandSparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
@@ -15,10 +15,10 @@ import type { PanelLesson, PanelLessonData } from "@/lib/types";
 /**
  * Panel: startap darsliklari.
  *
- * Darslar bo'limlar bo'yicha; har birida holati (saytda/qoralama, ovozli),
- * test va AI savollari soni. «AI agent» admin joylagan matndan qoralama dars
- * tuzadi — admin tekshirib, saytga chiqaradi. «Ovozlashtirish» qadamlarni
- * ElevenLabs orqali ovozga aylantiradi.
+ * Darslar bo'limlar bo'yicha; har birida holati (saytda/qoralama, video bor-yo'q),
+ * test natijalari soni. Asosiy yo'l — o'zimiz montaj qilgan videoni yuklash.
+ * «AI agent» (Claude) va «Ovozlashtirish» (ElevenLabs) faqat serverda kalit
+ * bo'lsa ko'rinadi — aks holda umuman chizilmaydi.
  */
 
 /** Agent kutadigan eng qisqa matn (backend bilan bir xil) */
@@ -93,7 +93,8 @@ export function LessonsPanel({ data }: { data: PanelLessonData }) {
 
     async function remove(lesson: PanelLesson) {
         const extra = lesson.attempts ? ` ${formatNumber(lesson.attempts)} ta test natijasi ham o'chadi.` : "";
-        if (!confirm(`«${lesson.title}» o'chirilsinmi? Qadamlar va ovozlar ham o'chadi.${extra}`)) return;
+        const media = lesson.has_video ? "Video, qadamlar" : "Qadamlar";
+        if (!confirm(`«${lesson.title}» o'chirilsinmi? ${media} va test ham o'chadi.${extra}`)) return;
         setBusyId(lesson.id);
         setError(null);
         try {
@@ -157,6 +158,7 @@ export function LessonsPanel({ data }: { data: PanelLessonData }) {
                 voicing={voicingId === lesson.id}
                 voiceSeconds={voicingId === lesson.id ? voiceTimer.seconds : 0}
                 voiceEnabled={data.voice_enabled}
+                aiEnabled={data.ai_enabled}
                 voiceLocked={voicingId !== null && voicingId !== lesson.id}
                 onEdit={() => openEditor(lesson)}
                 onToggle={() => togglePublished(lesson)}
@@ -169,7 +171,7 @@ export function LessonsPanel({ data }: { data: PanelLessonData }) {
         <>
             <PanelHeader
                 title="Startap darsliklari"
-                description="«AI doska» darslari: qadamlar, test va ovoz. AI agent tuzgan dars qoralama bo'lib tushadi — tekshirib, saytga chiqaring."
+                description="Video darslar va test: videoni o'zingiz yozib, montaj qilib yuklaysiz. Video bo'lmasa, dars doska qadamlari bilan ko'rsatiladi."
                 action={
                     <button
                         type="button"
@@ -210,10 +212,9 @@ export function LessonsPanel({ data }: { data: PanelLessonData }) {
                 />
             )}
 
-            {!editing && modules.length > 0 && (
+            {!editing && modules.length > 0 && data.ai_enabled && (
                 <AgentCard
                     modules={modules}
-                    enabled={data.ai_enabled}
                     onCreated={(lesson) => {
                         openEditor(lesson);
                         done("AI qoralama tayyorladi — tekshiring, kerak bo'lsa tuzating va saytga chiqaring.");
@@ -222,7 +223,7 @@ export function LessonsPanel({ data }: { data: PanelLessonData }) {
             )}
 
             <div className="mt-10 space-y-9">
-                {lessons.length === 0 && <EmptyState text="Hali dars yo'q. «Dars qo'shish» yoki AI agent orqali boshlang." />}
+                {lessons.length === 0 && <EmptyState text="Hali dars yo'q. «Dars qo'shish» bosib, birinchi videoni yuklang." />}
                 {modules.map((module) => {
                     const list = lessons.filter((lesson) => lesson.module === module.id);
                     return (
@@ -268,6 +269,7 @@ function LessonRow({
     voicing,
     voiceSeconds,
     voiceEnabled,
+    aiEnabled,
     voiceLocked,
     onEdit,
     onToggle,
@@ -279,6 +281,7 @@ function LessonRow({
     voicing: boolean;
     voiceSeconds: number;
     voiceEnabled: boolean;
+    aiEnabled: boolean;
     /** Boshqa dars ovozlanmoqda — bir vaqtda bittasi */
     voiceLocked: boolean;
     onEdit: () => void;
@@ -288,11 +291,9 @@ function LessonRow({
 }) {
     const voiced = lesson.steps.filter((step) => step.audio).length;
     const steps = lesson.steps.length;
-    const voiceHint = !voiceEnabled
-        ? "Ovoz ulanmagan: serverga ELEVENLABS_API_KEY va ELEVENLABS_VOICE_ID qo'shilmagan"
-        : voiced === steps && steps > 0
-          ? "Qayta ovozlashtirish"
-          : "Ovozlashtirish (ElevenLabs)";
+    const voiceHint = voiced === steps && steps > 0 ? "Qayta ovozlashtirish" : "Ovozlashtirish (ElevenLabs)";
+    // Ovozlashtirish faqat kalit ulangan va ovozlanadigan qadam bo'lsa ko'rinadi
+    const canVoice = voiceEnabled && steps > 0;
 
     return (
         <li
@@ -325,36 +326,46 @@ function LessonRow({
                         ) : (
                             <Chip tone="tone-amber">Qoralama</Chip>
                         )}
+                        {lesson.has_video ? (
+                            <Chip tone="tone-blue">
+                                <Clapperboard size={11} aria-hidden />
+                                Video{lesson.video_minutes ? ` · ${lesson.video_minutes} daq` : ""}
+                            </Chip>
+                        ) : (
+                            <Chip>Videosiz</Chip>
+                        )}
                         {voiced === steps && steps > 0 ? (
                             <Chip tone="tone-violet">Ovozli</Chip>
                         ) : voiced > 0 ? (
                             <Chip tone="tone-violet">
                                 Qisman ovozli {voiced}/{steps}
                             </Chip>
-                        ) : (
-                            <Chip>Ovozsiz</Chip>
-                        )}
-                        <Chip>{steps} qadam</Chip>
+                        ) : null}
+                        {steps > 0 && <Chip>{steps} qadam</Chip>}
                         <Chip>{lesson.quiz.length} test savoli</Chip>
                         <Chip>{formatNumber(lesson.attempts)} urinish</Chip>
-                        <Chip>{formatNumber(lesson.ai_questions)} AI savol</Chip>
+                        {(aiEnabled || lesson.ai_questions > 0) && (
+                            <Chip>{formatNumber(lesson.ai_questions)} AI savol</Chip>
+                        )}
                     </div>
                 </div>
 
                 <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                    <button
-                        type="button"
-                        onClick={onVoice}
-                        disabled={!voiceEnabled || voicing || voiceLocked || busy}
-                        title={voiceHint}
-                        className={cn(
-                            "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed",
-                            voicing ? "tone-violet border-tone-line bg-tone-soft text-tone-text" : "text-muted hover:bg-surface hover:text-text disabled:opacity-40",
-                        )}
-                    >
-                        <Mic size={14} className={voicing ? "animate-pulse" : undefined} aria-hidden />
-                        {voicing ? `Ovozlanmoqda… ${clock(voiceSeconds)}` : "Ovozlashtirish"}
-                    </button>
+                    {canVoice && (
+                        <button
+                            type="button"
+                            onClick={onVoice}
+                            disabled={voicing || voiceLocked || busy}
+                            title={voiceHint}
+                            className={cn(
+                                "inline-flex h-9 items-center gap-1.5 rounded-lg border border-line px-3 text-[12.5px] font-medium transition-colors disabled:cursor-not-allowed",
+                                voicing ? "tone-violet border-tone-line bg-tone-soft text-tone-text" : "text-muted hover:bg-surface hover:text-text disabled:opacity-40",
+                            )}
+                        >
+                            <Mic size={14} className={voicing ? "animate-pulse" : undefined} aria-hidden />
+                            {voicing ? `Ovozlanmoqda… ${clock(voiceSeconds)}` : "Ovozlashtirish"}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={onToggle}
@@ -439,13 +450,12 @@ const AGENT_STAGES = [
     { after: 60, text: "Oxirgi tekshiruv — ozgina qoldi…" },
 ];
 
+/** Faqat serverda AI kaliti bo'lsa chiziladi (`ai_enabled`). */
 function AgentCard({
     modules,
-    enabled,
     onCreated,
 }: {
     modules: PanelLessonData["modules"];
-    enabled: boolean;
     onCreated: (lesson: PanelLesson) => void;
 }) {
     const [moduleId, setModuleId] = useState(String(modules[0]?.id ?? ""));
@@ -455,7 +465,7 @@ function AgentCard({
     const [error, setError] = useState<string | null>(null);
     const timer = useStopwatch();
 
-    const ready = enabled && !busy && moduleId && title.trim() && text.trim().length >= AGENT_MIN_TEXT;
+    const ready = !busy && moduleId && title.trim() && text.trim().length >= AGENT_MIN_TEXT;
     const stage = [...AGENT_STAGES].reverse().find((item) => timer.seconds >= item.after) ?? AGENT_STAGES[0];
     // Taxminiy progress: ~75 soniyada 95% ga yetadi, javob kelguncha to'xtab turadi
     const percent = Math.min(95, Math.round((1 - Math.exp(-timer.seconds / 30)) * 100));
@@ -510,13 +520,7 @@ function AgentCard({
                 </div>
             </div>
 
-            {!enabled && (
-                <p className="tone-amber relative mt-4 rounded-xl bg-tone-soft px-3.5 py-2.5 text-[13px] text-tone-text">
-                    AI ulanmagan: serverga ANTHROPIC_API_KEY qo&apos;shilmagan.
-                </p>
-            )}
-
-            <fieldset disabled={!enabled || busy} className="relative mt-5 grid gap-4 disabled:opacity-60 sm:grid-cols-2">
+            <fieldset disabled={busy} className="relative mt-5 grid gap-4 disabled:opacity-60 sm:grid-cols-2">
                 <Field label="Bo'lim">
                     <select value={moduleId} onChange={(event) => setModuleId(event.target.value)} className={INPUT}>
                         {modules.map((item) => (
@@ -584,7 +588,6 @@ function AgentCard({
                 <button
                     type="submit"
                     disabled={!ready}
-                    title={!enabled ? "Serverga ANTHROPIC_API_KEY qo'shilmagan" : undefined}
                     className="inline-flex items-center gap-2 rounded-full bg-tone px-5 py-2.5 text-[13.5px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
                     <WandSparkles size={15} aria-hidden />

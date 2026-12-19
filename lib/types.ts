@@ -788,6 +788,12 @@ export type LessonCard = {
     minutes: number;
     /** Hamma qadamning ovozi bor */
     has_audio: boolean;
+    /** O'zimiz montaj qilib yuklagan dars videosi bor */
+    has_video: boolean;
+    /** Video manzili (to'liq) yoki `null` */
+    video: string | null;
+    /** Admin yozgan video davomiyligi; `minutes` video darsda shundan olinadi */
+    video_minutes: number | null;
 };
 
 export type LessonModule = {
@@ -807,6 +813,7 @@ export type LessonQuizQuestion = { id: number; text: string; options: string[] }
 
 export type LessonDetail = LessonCard & {
     module: { slug: string; title: string };
+    /** Video darsda bo'sh bo'lishi mumkin */
     steps: LessonStep[];
     quiz: LessonQuizQuestion[];
     prev: LessonLink | null;
