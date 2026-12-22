@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { apiFetch } from "@/lib/api";
+import { onboardingUrl, safeNext } from "@/lib/safe-next";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -17,11 +18,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/kirish">) 
     const user = await getCurrentUser();
     const params = await searchParams;
 
-    const nextParam = params?.next;
-    const next = typeof nextParam === "string" && nextParam.startsWith("/") ? nextParam : "/kabinet";
+    const next = safeNext(params?.next);
 
     // Kirgan, lekin ro'yxatdan o'tishni tugatmagan — o'sha qadamga
-    if (user) redirect(user.onboarding ? "/kirish/rol" : next);
+    if (user) redirect(user.onboarding ? onboardingUrl(next) : next);
 
     let botUrl = FALLBACK_BOT;
     try {

@@ -177,6 +177,15 @@ const STOPS: Readonly<Record<string, Stop>> = {
         camera: deep(6),
         world: { planet: "moviy", wide: { x: 0.1, y: -2.08, r: 1.5 }, tall: { x: 0, y: -1.8, r: 1.1 }, light: [0.5, 0.78, -0.3] },
     },
+    // Bulutlar ostiga tushish oldidan: kunduzgi Yer, kamera Samarqand ustida
+    tushish: {
+        shape: "chang",
+        wide: NONE,
+        tall: NONE,
+        ...STILL,
+        figures: 0,
+        camera: [orbit({ eye: [0, 8.4, 10.8], pitch: -0.6, sunYaw: 0.3, sunLift: 0.34 }), orbit({ eye: [0, 11, 14], pitch: -0.62, tan: 0.6, sunYaw: 0.14, sunLift: 0.4 })],
+    },
     chaqiriq: {
         shape: "yogdu",
         wide: dust(0.5),

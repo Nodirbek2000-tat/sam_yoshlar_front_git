@@ -99,6 +99,7 @@ export function OnboardingFlow({
     startup = null,
     peer = null,
     askSocial = false,
+    next,
 }: {
     initialStep: Step;
     initialRole: string | null;
@@ -118,6 +119,8 @@ export function OnboardingFlow({
     peer?: PeerProfile | null;
     /** Ijtimoiy holati hali so'ralmagan — startap anketasida so'raladi */
     askSocial?: boolean;
+    /** Hammasi to'ldirilgach ochiladigan sahifa */
+    next: string;
 }) {
     const router = useRouter();
     const [step, setStep] = useState<Step>(initialStep);
@@ -198,7 +201,7 @@ export function OnboardingFlow({
     function finish() {
         setDone(true);
         window.setTimeout(() => {
-            router.replace("/kabinet");
+            router.replace(next);
             router.refresh();
         }, 1400);
     }

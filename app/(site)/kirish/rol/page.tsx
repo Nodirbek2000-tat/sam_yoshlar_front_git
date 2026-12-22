@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
 import { getReference } from "@/lib/api";
 import { meFetch } from "@/lib/me";
+import { safeNext } from "@/lib/safe-next";
 import { getCurrentUser } from "@/lib/session";
 import type { BusinessProfile, PeerProfile, StartupProfile } from "@/lib/types";
 
@@ -19,10 +20,11 @@ export const metadata: Metadata = {
  * Qaysi qadam qolganini backend aytadi. Hammasi to'ldirilgan bo'lsa bu
  * sahifa kerak emas — to'g'ri kabinetga.
  */
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: PageProps<"/kirish/rol">) {
     const user = await getCurrentUser();
-    if (!user) redirect("/kirish");
-    if (!user.onboarding) redirect("/kabinet");
+    const next = safeNext((await searchParams)?.next);
+    if (!user) redirect(`/kirish?next=${encodeURIComponent(next)}`);
+    if (!user.onboarding) redirect(next);
 
     const { onboarding } = user;
     const profileStep = onboarding === "business" || onboarding === "startup" || onboarding === "peer";
@@ -63,6 +65,7 @@ export default async function OnboardingPage() {
                     startup={startup && "id" in startup ? (startup as StartupProfile) : null}
                     peer={peer && "id" in peer ? (peer as PeerProfile) : null}
                     askSocial={!user.social_status}
+                    next={next}
                 />
             </div>
         </section>

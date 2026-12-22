@@ -60,3 +60,21 @@ export function MagneticLink({
         </div>
     );
 }
+
+/**
+ * Sahifaning uzoq pastiga havola. Ko'rilmagan bo'limlarning balandligi taxminiy
+ * turadi (`cv-auto`), shuning uchun yo'lga chiqishdan oldin hammasi o'lchanadi —
+ * aks holda sahifa kerakli joydan o'tib ketadi.
+ */
+export function FarLink({ href, className, children }: { href: `#${string}`; className?: string; children: ReactNode }) {
+    const measureAll = () => {
+        const { classList } = document.documentElement;
+        classList.add("cv-all");
+        window.addEventListener("scrollend", () => classList.remove("cv-all"), { once: true });
+    };
+    return (
+        <Link href={href} className={className} onClick={measureAll}>
+            {children}
+        </Link>
+    );
+}

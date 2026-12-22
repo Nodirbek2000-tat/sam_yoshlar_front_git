@@ -7,6 +7,9 @@ import { Particles, type ParticleFrame } from "./particles";
 import { SOURCES, type ProgramName } from "./shaders";
 import { Space, type Shot } from "./space";
 import { extrasOf, flareOf, isEarthVisible, sunDirection, Worlds } from "./worlds";
+import { flattenStory, onQogoz } from "@/components/home/qogoz/bus";
+import { Story, type Beat } from "@/components/home/qogoz/engine/story";
+import type { Qogoz } from "@/components/home/qogoz/engine/world";
 import { DISTRICT_SHAPES } from "@/components/home/district-map-data";
 
 /**
@@ -47,10 +50,15 @@ const PIN_AFTER = 3;
 /** Tinch joylarda ham ahyon-ahyonda yulduz uchadi (soniyasiga) */
 const METEORS = 0.06;
 
+const VEIL_MS = 1400;
+
 /** Shu joylarga bosilganda yulduz uchmaydi */
 const NOT_SKY = "a, button, input, header, footer, [role=dialog], .os-card, .os-map-pad";
 
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** Dunyoning aniqlik darajasi va kadr o'lchovlari */
+const freshQuality = () => ({ level: 0, samples: [] as number[], lastMedian: 0, isTuned: false });
 
 export class Engine {
     private readonly gl: Gl;
@@ -61,6 +69,13 @@ export class Engine {
     private readonly director = new Director();
     private readonly worlds = new Worlds(this.director);
     private readonly cleanups: (() => void)[] = [];
+    /** Bulutlar ostidagi Samarqand: koinot chizilib bo'lgach alohida yuklanadi */
+    private readonly story = new Story();
+    private qogoz: Qogoz | null = null;
+    private qogozSince = 0;
+    private storyScroll = -1;
+    private isInside = false;
+    private readonly isPhone: boolean;
 
     private frame = 0;
     private isStopped = false;
@@ -71,10 +86,10 @@ export class Engine {
 
     private width = 1;
     private height = 1;
-    private level = 0;
-    private samples: number[] = [];
-    private lastMedian = 0;
-    private isTuned = false;
+    /** Koinot va yer har xil og'irlikda — aniqligi ham alohida tanlanadi */
+    private readonly quality = { space: freshQuality(), story: freshQuality() };
+    private cover = 0;
+    private isStale = false;
     private readonly pixelLimit: number;
 
     private position = -1;
@@ -105,6 +120,7 @@ export class Engine {
         // Past ekranli noutbuk telefon emas: balandlik faqat sensorli ekranda hisobga olinadi
         const isTouch = window.matchMedia("(pointer: coarse)").matches;
         const isPhone = (isTouch ? Math.min(window.innerWidth, window.innerHeight) : window.innerWidth) < PHONE_WIDTH;
+        this.isPhone = isPhone;
         this.pixelLimit = isPhone || isWeak(gl) ? WEAK_PIXELS : STRONG_PIXELS;
         this.bank = new ProgramBank(gl, SOURCES);
         this.space = new Space(gl, this.bank, {
@@ -127,7 +143,7 @@ export class Engine {
         this.particles.prepare("chang");
         if (this.isStopped) return;
         this.resize();
-        this.director.measure();
+        this.measure();
         this.startedAt = performance.now();
         this.lastTime = this.startedAt;
         this.lastActive = this.startedAt;
@@ -136,7 +152,33 @@ export class Engine {
         this.render(this.startedAt, 0);
         this.options.onReady();
         this.wake();
-        void this.prepareShapes();
+        void this.prepareShapes().then(() => this.prepareQogoz());
+    }
+
+    private measure() {
+        this.director.measure();
+        this.story.measure();
+    }
+
+    /** Bulutlar ostidagi yer va daraxt — faqat koinot to'liq tayyor bo'lgach, bo'sh vaqtda. */
+    private async prepareQogoz() {
+        if (this.isStopped || !document.querySelector("[data-qogoz]")) return;
+        try {
+            const { Qogoz } = await import("@/components/home/qogoz/engine/world");
+            if (this.isStopped) return;
+            const qogoz = new Qogoz(this.gl, this.isPhone);
+            await qogoz.prepare(pause, () => this.isStopped);
+            if (this.isStopped) return;
+            this.qogoz = qogoz;
+            performance.mark("qogoz");
+            this.qogozSince = performance.now();
+            this.lastActive = performance.now();
+            this.wake();
+        } catch (error) {
+            // Yer chizilmasa, bo'limlar koinot fonida o'qiladi
+            console.warn("Bulutlar osti ochilmadi:", error);
+            flattenStory();
+        }
     }
 
     /** Shakllar bo'sh vaqtda birma-bir tayyorlanadi — kerak bo'lganda kutib qolinmaydi. */
@@ -174,15 +216,18 @@ export class Engine {
             this.wake();
         };
         on("scroll", active);
-        this.cleanups.push(onSelect(active));
-        on("pointermove", (event) => {
-            if (event.pointerType !== "mouse" || this.options.isReduced) return;
+        this.cleanups.push(onSelect(active), onQogoz(active));
+        const point = (event: PointerEvent) => {
+            // Barmoq faqat bulutlar ostida kerak: mato va o't tegilganini sezadi
+            if (this.options.isReduced || (event.pointerType !== "mouse" && !this.isInside)) return;
             this.pointerGoal = [(event.clientX / window.innerWidth) * 2 - 1, 1 - (event.clientY / window.innerHeight) * 2];
             active();
-        });
+        };
+        on("pointermove", point);
+        on("pointerdown", point);
         on("click", (event) => {
             const target = event.target;
-            if (this.options.isReduced || !(target instanceof Element) || target.closest(NOT_SKY)) return;
+            if (this.isInside || this.options.isReduced || !(target instanceof Element) || target.closest(NOT_SKY)) return;
             const y = 1 - (event.clientY / window.innerHeight) * 2;
             const x = ((event.clientX / window.innerWidth) * 2 - 1) * (this.width / this.height);
             // Yer ustiga bosilsa, yulduz ufqdan tepada uchadi
@@ -212,8 +257,8 @@ export class Engine {
 
         const observer = new ResizeObserver(() => {
             if (!this.startedAt) return;
-            this.resize();
-            this.director.measure();
+            // O'lcham o'zgarsa rasm o'chadi: shu zahoti emas, keyingi kadr chizilishidan oldin
+            this.isStale = true;
             active();
         });
         observer.observe(this.canvas);
@@ -226,7 +271,7 @@ export class Engine {
         const [cssWidth, cssHeight] = [canvas.clientWidth || 1, canvas.clientHeight || 1];
         const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
         const fit = Math.min(1, Math.sqrt(this.pixelLimit / (cssWidth * cssHeight * ratio * ratio)));
-        const scale = ratio * fit * LEVELS[this.level];
+        const scale = ratio * fit * LEVELS[this.current.level];
         const width = Math.max(2, Math.round(cssWidth * scale));
         const height = Math.max(2, Math.round(cssHeight * scale));
         if (width === this.width && height === this.height) return;
@@ -250,6 +295,11 @@ export class Engine {
         // Hech narsa bo'lmayotganda har ikkinchi kadr — batareya va videokarta tejaladi
         if (!isIdle || this.isOddFrame) {
             this.lastTime = now;
+            if (this.isStale) {
+                this.isStale = false;
+                this.resize();
+                this.measure();
+            }
             if (!isIdle) this.tune(elapsed);
             const isMoving = this.render(now, Math.min(elapsed / 1000, 0.1));
             if (this.options.isReduced && !isMoving) return;
@@ -259,24 +309,30 @@ export class Engine {
 
     /** Kadrlar sekin bo'lsa aniqlikni pasaytiradi; foydasi bo'lmasa qaytarib qo'yadi. */
     private tune(elapsed: number) {
-        if (this.isTuned || elapsed > 250 || performance.now() - this.startedAt < 900) return;
-        this.samples.push(elapsed);
-        if (this.samples.length < SAMPLE_FRAMES) return;
-        const median = this.samples.sort((a, b) => a - b)[SAMPLE_FRAMES >> 1];
-        this.samples = [];
+        const { current } = this;
+        // Bulut pardasi paytida ikkala dunyo ustma-ust — o'lchov chalg'itadi
+        if (current.isTuned || this.cover > 0 || elapsed > 250 || performance.now() - this.startedAt < 900) return;
+        current.samples.push(elapsed);
+        if (current.samples.length < SAMPLE_FRAMES) return;
+        const median = current.samples.sort((a, b) => a - b)[SAMPLE_FRAMES >> 1];
+        current.samples = [];
         if (median < SLOW_FRAME_MS) return;
-        const isHelpless = this.level >= 2 && median > this.lastMedian * 0.95;
+        const isHelpless = current.level >= 2 && median > current.lastMedian * 0.95;
         if (isHelpless) {
             // Sekinlik piksellardan emas (masalan, brauzer 30 kadrga cheklangan)
-            this.level = 1;
-            this.isTuned = true;
-        } else if (this.level < LEVELS.length - 1) {
-            this.level += 1;
+            current.level = 1;
+            current.isTuned = true;
+        } else if (current.level < LEVELS.length - 1) {
+            current.level += 1;
         } else {
-            this.isTuned = true;
+            current.isTuned = true;
         }
-        this.lastMedian = median;
+        current.lastMedian = median;
         this.resize();
+    }
+
+    private get current() {
+        return this.isInside ? this.quality.story : this.quality.space;
     }
 
     /** Kadrni chizadi. Hali joyiga yetib bormagan harakat bo'lsa — `true`. */
@@ -291,22 +347,52 @@ export class Engine {
         this.hero = isFirst || options.isReduced ? heroGoal : damp(this.hero, heroGoal, 7, seconds);
         this.pointer = [damp(this.pointer[0], this.pointerGoal[0], 3, seconds), damp(this.pointer[1], this.pointerGoal[1], 3, seconds)];
 
+        const time = options.isReduced ? 0 : (now - this.startedAt) / 1000;
+        const beat = this.follow(scroll, seconds);
+        if (beat.isInside && this.qogoz) {
+            const { width, height } = this;
+            this.pin?.removeAttribute("data-on");
+            this.qogoz.draw({ beat, time, seconds, width, height, pointer: this.pointer, isReduced: options.isReduced, lushness: this.current.level < 2 ? 1 : 0.5 });
+            this.qogoz.cloud(beat.cover, this.storyScroll, time, width, height);
+            return Math.abs(scroll - this.storyScroll) > 1;
+        }
         const view = director.view(this.position);
         if (!view) return false;
-        const time = options.isReduced ? 0 : (now - this.startedAt) / 1000;
-        const shot = this.shoot(view, time, scroll, seconds);
+        const shot = this.shoot(view, time, scroll, seconds, beat.cover);
         const particle = this.particleFrame(view, time, shot.aspect, seconds);
         this.paint(shot, particle);
+        this.qogoz?.cloud(beat.cover, this.storyScroll, time, this.width, this.height);
         this.placeLabel(view);
         this.placePin(shot, time);
         return Math.abs(goal - this.position) > 0.001 || this.worlds.isMoving;
     }
 
-    private shoot(view: View, time: number, scroll: number, seconds: number): Shot {
+    /** Hikoya aylantirishga yumshoq ergashadi; uzoqqa sakralsa — darhol o'sha joyda. */
+    private follow(scroll: number, seconds: number): Beat {
+        const isFar = this.storyScroll < 0 || Math.abs(scroll - this.storyScroll) > window.innerHeight * 2.5;
+        this.storyScroll = isFar || this.options.isReduced ? scroll : damp(this.storyScroll, scroll, 7, seconds);
+        const beat = this.story.at(this.storyScroll);
+        const isInside = beat.isInside && this.qogoz !== null;
+        if (isInside !== this.isInside) {
+            this.isInside = isInside;
+            this.current.samples = [];
+            this.resize();
+        }
+        this.cover = this.qogoz ? beat.cover : 0;
+        if (!this.qogoz) return { ...beat, cover: 0 };
+        // Odam shu joyda turganida yuklansa: sahna birdan almashmaydi, bulut orasidan ochiladi
+        const veil = isInside && !this.options.isReduced ? 1 - (performance.now() - this.qogozSince) / VEIL_MS : 0;
+        return veil > beat.cover ? { ...beat, cover: veil } : beat;
+    }
+
+    /** `cover` — bulut qoplami: u quyuqlashgan sari kamera Samarqandga yaqinlashadi. */
+    private shoot(view: View, time: number, scroll: number, seconds: number, cover: number): Shot {
         const { position, hero, pointer, options } = this;
         const aspect = this.width / this.height;
         const isTall = aspect < 0.95;
-        const pose = this.open(cameraPose(view, hero, isTall), time);
+        const orbit = this.open(cameraPose(view, hero, isTall), time);
+        const dive = lerp(1, 0.34, cover);
+        const pose: Pose = { ...orbit, eye: [orbit.eye[0] * dive, orbit.eye[1] * dive, orbit.eye[2] * dive] };
         const frame = lookAt(pose.eye, aim(pose, pointer));
         const lens = perspective(pose.tan, aspect, 0.1, 1000, 0, 0);
         const hasEarth = isEarthVisible(pose.eye, frame.forward, pose.tan, aspect);

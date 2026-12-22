@@ -6,6 +6,7 @@ import { HomeFx } from "@/components/home/home-fx";
 import { Businesses, Feed, Offers, Peers, Rating, Startups } from "@/components/home/lists";
 import { OsmonMap } from "@/components/home/osmon/osmon-map";
 import { OsmonStage } from "@/components/home/osmon/osmon-stage";
+import { Qogoz } from "@/components/home/qogoz/qogoz";
 import { ScrollScenes } from "@/components/home/scroll-scenes";
 import { Call, Hero, Journey, Numbers, Purpose, Sections, type NumberStep } from "@/components/home/story";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -28,7 +29,9 @@ import "@/components/home/home.css";
  *   Yo'nalishlar  har yo'nalish — alohida sayyora
  *   Yo'l          to'rt qadamda yulduz tug'iladi
  *   Bo'limlar     sakkiz qo'lli galaktika
- *   …jonli ma'lumotlar yulduz yomg'iri ostida, oxirida Samarqandda tong otadi.
+ *   …jonli ma'lumotlar yulduz yomg'iri ostida
+ *   Samarqand     bulutlar ostiga tushish: qog'oz varaq, qush, ipak, daraxt, nom
+ *   Chaqiriq      yana tepaga — Samarqandda tong otadi.
  *
  * Matn va havolalar serverda chiziladi (qidiruv tizimlari hammasini ko'radi),
  * 3D kod esa sahifa ochilib bo'lgach yuklanadi (`components/home/osmon`).
@@ -136,6 +139,7 @@ export default async function HomePage() {
                 <Startups n={no("startaplar")} items={data?.startups} />
             </div>
 
+            <Qogoz />
             <Call />
         </HomeFx>
     );

@@ -1086,6 +1086,11 @@ html.fx [data-fx="heading"]:not([data-shown]) .fx-char {
     contain-intrinsic-size: auto 440px;
 }
 
+/* Uzoqqa sakrashdan oldin (`FarLink`) hamma bo'lim haqiqiy balandligini oladi */
+html.cv-all :is(.cv-auto, .cv-card) {
+    content-visibility: visible;
+}
+
 /* --- Cheksiz lenta --- */
 @keyframes marquee {
     from {

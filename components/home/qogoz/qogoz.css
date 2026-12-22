@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Bulutlar ostidagi bo'limlar: varaq, qush, ipak, sharcha, daraxt, nom
+
+   Sahna kunduzi yorug', kechasi qorong'i: matn har doim o'qilishi uchun o'z
+   qog'oz varag'ida turadi, ranglari ham shu yerda alohida.
+   ========================================================================== */
+
+/* Pastdagi bo'sh joy: oq bulutlar yopilguncha oq matn ekrandan chiqib ketadi */
+.sh-lead {
+    min-height: 200svh;
+    padding-bottom: 50svh;
+}
+
+.sh-lead-view {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    text-align: center;
+}
+
+.sh {
+    --ink: #1c2440;
+    --ink-soft: #55597a;
+    --sheet: #f6ecd6;
+    --sheet-line: rgb(60 48 24 / 0.2);
+    --teal: #0b6b69;
+    position: relative;
+    /* «Bulutlar ostiga tushish» havolasi bulutlar ochilib bo'lgan joyda to'xtasin */
+    scroll-margin-top: -36svh;
+}
+
+.sh-scene {
+    position: relative;
+    min-height: 200svh;
+}
+
+.sh-scene[data-qogoz-scene="qogoz"] {
+    min-height: 160svh;
+}
+
+.sh-scene[data-qogoz-scene="qush"] {
+    min-height: 240svh;
+}
+
+.sh-scene[data-qogoz-scene="nom"] {
+    min-height: 380svh;
+}
+
+.sh-scene[data-qogoz-scene="sharcha"] {
+    min-height: 220svh;
+}
+
+.sh-view {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: end;
+    min-height: 100svh;
+    padding-block: 6rem 1.25rem;
+    pointer-events: none;
+}
+
+.sh-view > * {
+    pointer-events: auto;
+}
+
+/* --- Matn varag'i --- */
+
+.sh-card {
+    max-width: 27rem;
+    border-radius: 0.35rem;
+    background: var(--sheet);
+    padding: 1.4rem 1.4rem 1.5rem;
+    color: var(--ink);
+    box-shadow:
+        0 1px 0 rgb(255 255 255 / 0.7) inset,
+        0 24px 50px -22px rgb(20 14 4 / 0.55);
+}
+
+.sh-step {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--teal);
+}
+
+.sh-title {
+    margin-top: 0.35rem;
+    font-size: clamp(1.55rem, 3vw, 2.15rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    color: var(--ink);
+}
+
+.sh-text {
+    margin-top: 0.7rem;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--ink-soft);
+}
+
+.sh-form {
+    margin-top: 1.1rem;
+    border-top: 1px dashed var(--sheet-line);
+    padding-top: 1rem;
+}
+
+.sh-field-label {
+    font-size: 13.5px;
+    font-weight: 600;
+}
+
+.sh-field {
+    display: flex;
+    margin-top: 0.5rem;
+    border-bottom: 2px solid var(--ink);
+}
+
+.sh-field input {
+    min-width: 0;
+    flex: 1;
+    background: transparent;
+    padding: 0.2rem 0;
+    font-family: var(--font-hand), cursive;
+    font-size: 1.65rem;
+    line-height: 1.3;
+    color: #12306e;
+    outline: none;
+}
+
+.sh-field input::placeholder {
+    color: #7d7a80;
+}
+
+.sh-field:focus-within {
+    border-color: var(--teal);
+    box-shadow: 0 2px 0 var(--teal);
+}
+
+.sh-field button {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 99px;
+    color: var(--teal);
+}
+
+.sh-hint {
+    margin-top: 0.5rem;
+    font-size: 12.5px;
+    color: var(--ink-soft);
+}
+
+.sh-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    border: 1px solid var(--sheet-line);
+    border-radius: 99px;
+    padding: 0.35rem 1rem;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sh-chip[data-on] {
+    border-color: var(--teal);
+    background: var(--teal);
+    color: #fff;
+}
+
+.sh :is(button, a, input):focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 3px;
+}
+
+/* --- Yakun: nomni qushlar osmonga yozadi --- */
+
+.sh-last {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    justify-self: center;
+    gap: 0.8rem 1.4rem;
+    max-width: 44rem;
+    border-radius: 0.35rem;
+    background: var(--sheet);
+    padding: 0.9rem 1.1rem 0.9rem 1.5rem;
+    text-align: center;
+    font-size: clamp(1rem, 1.6vw, 1.12rem);
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.sh-last b {
+    font-family: var(--font-hand), cursive;
+    font-size: 1.4em;
+    line-height: 1;
+    color: #12306e;
+    overflow-wrap: anywhere;
+}
+
+.sh-go {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    border-radius: 99px;
+    background: var(--teal);
+    padding: 0.6rem 1.25rem;
+    font-size: 14.5px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.sh-go:hover {
+    background: #095553;
+}
+
+@media (width >= 64rem) {
+    .sh-view {
+        align-content: center;
+        padding-block: 5rem;
+    }
+
+    .sh-card {
+        padding: 1.9rem 2rem 2rem;
+    }
+
+    .sh-name .sh-view {
+        align-content: end;
+    }
+}
+
+/* Keng ekranda varaq chetroqqa suriladi — sahnaning o'rtasi ochiq qolsin */
+@media (width >= 90rem) {
+    .sh-view {
+        max-width: min(94rem, 84vw);
+    }
+}
+
+/* Past ekranda varaq butun balandlikni egallamasin */
+@media (height < 36rem) {
+    .sh-view {
+        padding-block: 4.5rem 0.75rem;
+    }
+}
+
+/* Yotiq telefon: varaqda faqat sarlavha va maydon qoladi */
+@media (height < 27rem) and (orientation: landscape) {
+    html:not(.sh-flat) :is(.sh-text, .sh-hint) {
+        display: none;
+    }
+}
+
+/* 3D sahna ochilmagan qurilma: bo'sh joylarsiz, oddiy ro'yxat */
+html.sh-flat :is(.sh-lead, .sh-scene, .sh-scene[data-qogoz-scene], .sh-lead-view, .sh-view) {
+    position: relative;
+    min-height: 0;
+}
+
+html.sh-flat :is(.sh-lead, .sh-view) {
+    padding-block: 0.75rem;
+}
+
+html.sh-flat .sh-lead {
+    padding-block: 6rem 2rem;
+}
+
+html.sh-flat .sh-card {
+    max-width: 44rem;
+}
+
+html.sh-flat .sh {
+    scroll-margin-top: 5rem;
+}

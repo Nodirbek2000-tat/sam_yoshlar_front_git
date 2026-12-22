@@ -3,11 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Icon, type IconName } from "@/components/icon";
 import { LiveScene } from "@/components/initiatives/live-scene";
 import { cn } from "@/lib/cn";
+import { clearIdeaNote, readIdeaNote } from "@/lib/idea-note";
 import type { Choice, Direction } from "@/lib/types";
 
 /**
@@ -60,6 +61,12 @@ export function CreateInitiativeForm({
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [done, setDone] = useState<number | null>(null);
+    const title = useRef<HTMLInputElement>(null);
+
+    // Bosh sahifadagi varaqqa yozilgan g'oya ochilishda bir marta ko'chadi
+    useEffect(() => {
+        if (title.current && !title.current.value) title.current.value = readIdeaNote();
+    }, []);
 
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -103,6 +110,7 @@ export function CreateInitiativeForm({
 
             const created = (await response.json()) as { id?: number };
             setDone(created.id ?? 0);
+            clearIdeaNote();
             router.refresh();
         } catch {
             setError("Tarmoqda xatolik.");
@@ -245,6 +253,7 @@ export function CreateInitiativeForm({
                         <Field label="Sarlavha" hint="Qisqa va aniq — bir jumlada">
                             <input
                                 name="title"
+                                ref={title}
                                 required
                                 maxLength={200}
                                 placeholder="Masalan: Maktablarda plastik yig'ish punktlari"

@@ -1,7 +1,7 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import { MagneticLink } from "@/components/home/interactive";
+import { FarLink, MagneticLink } from "@/components/home/interactive";
 import { Odometer } from "@/components/home/odometer";
 import { CountUp } from "@/components/motion-primitives";
 import { Words } from "@/components/words";
@@ -61,6 +61,10 @@ export function Hero({ stats }: { stats: Stats | undefined }) {
                         <MagneticLink href="/royxatdan-otish" className="os-button">
                             Ro&apos;yxatdan o&apos;tish
                         </MagneticLink>
+                        <FarLink href="#samarqand" className="os-dive">
+                            Bulutlar ostiga tushish
+                            <ArrowDown aria-hidden className="size-4" strokeWidth={2} />
+                        </FarLink>
                     </div>
                 </div>
                 <span aria-hidden className="os-cue" />

@@ -207,7 +207,7 @@ export function createLayout(gl: Gl, data: Float32Array, sizes: readonly number[
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
     }
     gl.bindVertexArray(null);
-    return { vao, count: indices ? indices.length : (data.length * 4) / stride };
+    return { vao, count: indices ? indices.length : (data.length * 4) / stride, isIndexed: indices !== undefined };
 }
 
 export type Layout = ReturnType<typeof createLayout>;

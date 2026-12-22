@@ -9,6 +9,7 @@ import { OrgTelegramStep, type OrgLink } from "@/components/auth/org-telegram-st
 import { SuccessBurst } from "@/components/auth/success-burst";
 import { Icon } from "@/components/icon";
 import { cn } from "@/lib/cn";
+import { onboardingUrl } from "@/lib/safe-next";
 import type { User } from "@/lib/types";
 import { notifySessionChanged } from "@/lib/use-session-user";
 
@@ -41,7 +42,7 @@ export function LoginForm({
         // bo'lsa — darhol o'sha qadamga
         notifySessionChanged();
         window.setTimeout(() => {
-            router.replace(pending ? "/kirish/rol" : next);
+            router.replace(pending ? onboardingUrl(next) : next);
             router.refresh();
         }, 1300);
     }

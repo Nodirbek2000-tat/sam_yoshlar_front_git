@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { flattenStory, unfoldStory } from "@/components/home/qogoz/bus";
 import type { DistrictStat } from "@/lib/types";
 
 import { osmonBus } from "./bus";
@@ -32,6 +33,7 @@ export function OsmonStage({ districts }: { districts: readonly DistrictStat[] }
         if (!element) return;
         let isGone = false;
         let stop: (() => void) | undefined;
+        unfoldStory();
 
         async function launch(target: HTMLCanvasElement) {
             const { Engine } = await import("./engine/engine");
@@ -42,7 +44,10 @@ export function OsmonStage({ districts }: { districts: readonly DistrictStat[] }
                     target.dataset.ready = "";
                     window.__osmonReady = true;
                 },
-                onFail: () => delete target.dataset.ready,
+                onFail: () => {
+                    delete target.dataset.ready;
+                    flattenStory();
+                },
             });
             stop = () => engine.stop();
             await engine.start();
@@ -53,6 +58,7 @@ export function OsmonStage({ districts }: { districts: readonly DistrictStat[] }
                 // Sahna — bezak: chizilmasa ham sahifa to'liq ishlaydi, CSS tun qoladi
                 console.warn("3D sahna ochilmadi:", error);
                 stop?.();
+                flattenStory();
             });
         };
         const hasIdle = "requestIdleCallback" in window;
