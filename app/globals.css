@@ -908,30 +908,6 @@ html.fx [data-fx="heading"]:not([data-shown]) .fx-char {
     }
 }
 
-[data-pop] {
-    animation: hero-pop 1.5s var(--ease-out-expo) both;
-    animation-delay: calc(0.35s + var(--i, 0) * 0.09s);
-}
-
-@keyframes hero-pop {
-    from {
-        opacity: 0;
-        transform: scale(0.35);
-        filter: blur(14px);
-    }
-}
-
-[data-intro="cue"] {
-    animation: hero-cue 0.7s var(--ease-out-4) 2.2s both;
-}
-
-@keyframes hero-cue {
-    from {
-        opacity: 0;
-        transform: translateY(-12px);
-    }
-}
-
 /* Telefonda xiralashtirish (blur) og'ir — oddiy ko'tarilish yetarli */
 @media (max-width: 1279px) {
     [data-intro="lead"] {
@@ -961,26 +937,6 @@ html.fx [data-fx="heading"]:not([data-shown]) .fx-char {
             animation-timeline: --hero;
             animation-range: exit 0% exit 90%;
         }
-
-        [data-floater] {
-            animation: floater-out linear both;
-            animation-timeline: --hero;
-            animation-range: exit 0% exit 90%;
-        }
-
-        /* Registon sahifadan chiqib ketayotganda kattalashib so'nadi — faqat kompozitor, JS'siz */
-        [data-hero-art] {
-            animation: hero-art-out linear both;
-            animation-timeline: view();
-            animation-range: exit 10% exit 95%;
-        }
-    }
-}
-
-@keyframes hero-art-out {
-    to {
-        transform: scale(1.35);
-        opacity: 0;
     }
 }
 
@@ -991,31 +947,12 @@ html.fx [data-fx="heading"]:not([data-shown]) .fx-char {
     }
 }
 
-@keyframes floater-out {
-    to {
-        transform: translate(calc((var(--depth, 1) - 1) * 60px), calc(var(--depth, 1) * -190px))
-            rotate(calc((var(--depth, 1) - 1) * 16deg));
-        opacity: 0;
-    }
-}
-
-/* Sichqoncha ortidan siljish (faqat katta ekran) */
-[data-mouse] {
-    transform: translate(var(--mouse-x, 0px), var(--mouse-y, 0px));
-    transition: transform 1s var(--ease-out-3);
-}
-
 @media (prefers-reduced-motion: reduce) {
     .hero-char,
     [data-gradient],
     [data-intro],
-    [data-intro] > *,
-    [data-pop] {
+    [data-intro] > * {
         animation: none !important;
-    }
-
-    [data-mouse] {
-        transform: none;
     }
 }
 
@@ -1405,57 +1342,6 @@ html.fx [data-fx="heading"]:not([data-shown]) .fx-char {
    yoki JS ishlamagan) — hammasi oddiy, qimirlamaydigan sahifa.
    ========================================================================== */
 
-/* --- Sahifa qancha o'qilgani --- */
-.lp-progress {
-    position: fixed;
-    inset: 0 0 auto;
-    z-index: 60;
-    height: 2px;
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-    background: linear-gradient(90deg, var(--color-brand-500), oklch(66% 0.14 235), oklch(64% 0.17 290));
-    pointer-events: none;
-}
-
-/* --- Nuqtali to'r: kartalar burchagi va fon uchun --- */
-.lp-dots {
-    background-image: radial-gradient(
-        circle,
-        color-mix(in oklab, var(--tone) 42%, transparent) 1px,
-        transparent 1.5px
-    );
-    background-size: 14px 14px;
-    pointer-events: none;
-}
-
-/* --- Kartalardagi yirik tartib raqami --- */
-.lp-index {
-    font-family: var(--font-display);
-    font-size: 2.25rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-}
-
-/* --- Registon atrofidagi halqalar --- */
-.lp-orbit {
-    /* Qimirlamaydi — sahifa tinch turganda hech narsa chizilmasin */
-}
-
-.lp-orbit::after {
-    content: "";
-    position: absolute;
-    top: -3px;
-    left: 50%;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 12px var(--accent);
-}
-
-
 /* --- Kursor halqasi (faqat sichqoncha) --- */
 .lp-cursor {
     position: fixed;
@@ -1504,37 +1390,6 @@ html.fx [data-fx="heading"]:not([data-shown]) .fx-char {
     .lp-cursor {
         display: none;
     }
-}
-
-/* --- Yirik so'zlar: sahifa aylantirilganda yonga siljiydi --- */
-.lp-band {
-    overflow: hidden;
-    padding-block: clamp(1.25rem, 3.5vw, 2.75rem);
-}
-
-.lp-band-track {
-    display: flex;
-    gap: clamp(1.5rem, 4vw, 4rem);
-    width: max-content;
-    white-space: nowrap;
-    font-family: var(--font-display);
-    font-size: clamp(3.25rem, 12vw, 10rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    text-transform: uppercase;
-    color: transparent;
-    -webkit-text-stroke: 1.5px color-mix(in oklab, var(--text) 24%, transparent);
-    transform: translate3d(calc(-6vw - var(--p, 0.3) * 70vw), 0, 0);
-    will-change: transform;
-}
-
-.lp-band-fill {
-    -webkit-text-stroke: 0;
-    /* `background-image` — qisqa `background` yozilsa, brauzerga moslash bloki `background-clip` ni bekor qiladi */
-    background-image: linear-gradient(90deg, var(--color-brand-500), oklch(66% 0.14 235), oklch(64% 0.17 290));
-    -webkit-background-clip: text;
-    background-clip: text;
 }
 
 /* --- Raqamlarda: bo'lim joyida turadi, raqam va nuqtalar shakli almashadi --- */
@@ -1649,200 +1504,9 @@ html.fx .lp-ticks {
     transition: opacity 0.4s var(--ease-soft);
 }
 
-/* --- Yo'nalishlar: ro'yxat yurganda faol band yonadi --- */
-.lp-panel {
-    --d: calc(var(--i) - var(--active, 0));
-    grid-area: 1 / 1;
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--dir);
-    border-radius: 1.25rem;
-    background: var(--raised);
-    padding: 1.5rem 1.75rem;
-    opacity: calc(1 - min(1, max(var(--d), var(--d) * -1)));
-    transform: translate3d(0, calc(clamp(-1, var(--d), 1) * 1.25rem), 0);
-    transition:
-        opacity 0.35s var(--ease-soft),
-        transform 0.55s var(--ease-soft);
-}
-
-.lp-panel {
-    position: relative;
-    overflow: hidden;
-}
-
-.lp-panel-img {
-    position: absolute;
-    top: -0.75rem;
-    right: -0.5rem;
-    width: 9.5rem;
-    height: 9.5rem;
-    object-fit: contain;
-    /* Faol panel (d = 0): rasm kattalashib, to'g'rilanib keladi */
-    transform: scale(calc(1 - min(1, max(var(--d, 1), var(--d, 1) * -1)) * 0.4))
-        rotate(calc(clamp(-1, var(--d, 1), 1) * -12deg));
-    transition: transform 0.9s var(--ease-out-expo);
-}
-
-.lp-dir-img {
-    width: 3.5rem;
-    height: 3.5rem;
-    flex-shrink: 0;
-    object-fit: contain;
-    opacity: 0.35;
-    transform: scale(0.85);
-    transition:
-        opacity 0.45s var(--ease-soft),
-        transform 0.6s var(--ease-out-expo);
-}
-
-[data-active] .lp-dir-img,
-.lp-dir:hover .lp-dir-img {
-    opacity: 1;
-    transform: scale(1.05) rotate(-6deg);
-}
-
-.lp-panel-n {
-    font-family: var(--font-display);
-    font-size: 4.5rem;
-    font-weight: 700;
-    line-height: 0.9;
-    letter-spacing: -0.05em;
-    font-variant-numeric: tabular-nums;
-    color: var(--dir);
-}
-
-.lp-panel-n span {
-    margin-left: 0.6rem;
-    font-size: 1rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: var(--faint);
-}
-
-.lp-dirs {
-    border-top: 1px solid var(--line);
-}
-
-.lp-dirs > li {
-    border-bottom: 1px solid var(--line);
-}
-
-.lp-dir {
-    display: flex;
-    align-items: center;
-    gap: 1.25rem;
-    padding: 1.4rem 0.25rem;
-    transition: opacity 0.4s var(--ease-soft);
-}
-
-html.fx .lp-dirs > li:not([data-active]) .lp-dir:not(:hover) {
-    opacity: 0.36;
-}
-
-.lp-dir-n {
-    min-width: 3.4rem;
-    font-family: var(--font-display);
-    font-size: clamp(2rem, 4.5vw, 2.9rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-    color: var(--faint);
-    transition: color 0.35s var(--ease-soft);
-}
-
-.lp-dir-name {
-    display: block;
-    font-family: var(--font-display);
-    font-size: clamp(1.2rem, 2.4vw, 1.55rem);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-}
-
-.lp-dir-text {
-    display: block;
-    margin-top: 0.3rem;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--muted);
-}
-
-.lp-dir-arrow {
-    color: var(--dir);
-    opacity: 0;
-    transform: translate(-6px, 6px);
-    transition:
-        opacity 0.35s var(--ease-soft),
-        transform 0.35s var(--ease-soft);
-}
-
-[data-active] .lp-dir-n,
-.lp-dir:hover .lp-dir-n {
-    color: var(--dir);
-}
-
-[data-active] .lp-dir-arrow,
-.lp-dir:hover .lp-dir-arrow {
-    opacity: 1;
-    transform: none;
-}
-
-/* --- Yo'l: kartalar bir-birining ustiga taxlanadi --- */
-.lp-stack {
-    display: grid;
-    gap: 1.25rem;
-}
-
-.lp-stack-card {
-    position: relative;
-    display: grid;
-    gap: 1.25rem;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 1.75rem;
-    background: var(--raised);
-    padding: 1.75rem;
-}
-
-.lp-stack-n {
-    position: relative;
-    font-family: var(--font-display);
-    font-size: clamp(3.5rem, 9vw, 6.5rem);
-    font-weight: 700;
-    line-height: 0.9;
-    letter-spacing: -0.05em;
-    font-variant-numeric: tabular-nums;
-}
-
-@media (width >= 48rem) {
-    .lp-stack-card {
-        grid-template-columns: 10rem 1fr;
-        align-items: center;
-        min-height: 17rem;
-        padding: 2.75rem 3rem;
-    }
-}
-
-html.fx .lp-stack-card {
-    position: sticky;
-    top: calc(5.25rem + var(--i) * 1rem);
-    box-shadow: 0 -22px 50px -38px rgb(0 0 0 / 0.55);
-}
-
 /* --- Bo'limlar: pastga aylantirilsa kartalar yonga yuradi --- */
 .lp-rail {
     position: relative;
-    z-index: 2;
-    border-block: 1px solid var(--line);
-}
-
-@media (width >= 48rem) {
-    /* To'q sahna oldingi bo'lim ustiga varaq bo'lib chiqadi */
-    .lp-rail {
-        margin-top: -2.5rem;
-        border-radius: 2.5rem 2.5rem 0 0;
-        box-shadow: 0 -32px 60px -36px rgb(0 0 0 / 0.7);
-    }
 }
 
 .lp-rail-count {
@@ -1927,18 +1591,7 @@ html.fx .lp-stack-card {
     width: min(78vw, 21rem);
     min-height: 21rem;
     overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 1.5rem;
-    background: color-mix(in oklab, var(--raised) 78%, transparent);
     padding: 1.5rem;
-    transition:
-        border-color 0.3s var(--ease-soft),
-        transform 0.45s var(--ease-soft);
-}
-
-.lp-rail-card:hover {
-    border-color: var(--tone-line);
-    transform: translateY(-5px);
 }
 
 @media (width >= 48rem) {
@@ -2056,61 +1709,6 @@ html.fx [data-fx="from-right"]:not([data-shown]) {
     transform: translate3d(3.5rem, 0, 0);
 }
 
-/* Sarlavha ostidagi chiziq — yorug' uchi bilan chapdan o'ngga chiziladi */
-.lp-rule {
-    position: relative;
-    height: 1px;
-    background: var(--line);
-}
-
-.lp-rule::after {
-    content: "";
-    position: absolute;
-    inset: -0.5px 0 auto;
-    height: 2px;
-    background-image: linear-gradient(
-        90deg,
-        var(--color-brand-500),
-        oklch(66% 0.14 235) 28%,
-        oklch(64% 0.17 290) 46%,
-        transparent 70%
-    );
-    transform: scaleX(0);
-    transform-origin: 0 50%;
-    transition: transform 1.6s var(--ease-out-expo) 0.2s;
-}
-
-html:not(.fx) .lp-rule::after,
-.lp-rule[data-shown]::after {
-    transform: scaleX(1);
-}
-
-/* Sarlavha orqasidagi yirik tartib raqami — sahifa aylantirilganda yonga siljiydi */
-.lp-ghost {
-    position: absolute;
-    top: -3.25rem;
-    right: -0.5rem;
-    font-family: var(--font-display);
-    font-size: clamp(6.5rem, 17vw, 13rem);
-    font-weight: 700;
-    line-height: 0.8;
-    letter-spacing: -0.06em;
-    font-variant-numeric: tabular-nums;
-    color: transparent;
-    -webkit-text-stroke: 1.5px color-mix(in oklab, var(--text) 10%, transparent);
-    transform: translate3d(calc((0.5 - var(--p, 0.5)) * 11rem), 0, 0);
-    pointer-events: none;
-    user-select: none;
-    will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    .lp-band-track {
-        transform: translate3d(-6vw, 0, 0);
-    }
-}
-
 /* So'rovnoma: «jonli» nuqtasi atrofidagi to'lqin */
 .poll-live::after {
     content: "";
@@ -2170,30 +1768,6 @@ html:not(.fx) .lp-rule::after,
     initial-value: 0;
 }
 
-@keyframes lp-progress-grow {
-    to {
-        transform: scaleX(1);
-    }
-}
-
-@keyframes lp-band-move {
-    from {
-        transform: translate3d(-6vw, 0, 0);
-    }
-    to {
-        transform: translate3d(-76vw, 0, 0);
-    }
-}
-
-@keyframes lp-ghost-move {
-    from {
-        transform: translate3d(5.5rem, 0, 0);
-    }
-    to {
-        transform: translate3d(-5.5rem, 0, 0);
-    }
-}
-
 @keyframes lp-rail-progress {
     from {
         --rail-progress: 0;
@@ -2204,29 +1778,6 @@ html:not(.fx) .lp-rule::after,
 }
 
 @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-        .lp-progress {
-            animation: lp-progress-grow linear both;
-            animation-timeline: scroll(root block);
-        }
-
-        /* Lenta bo'limi ekranga kirgandan chiqqunicha: 0..1 (JS dagi formula bilan bir xil) */
-        .lp-band {
-            view-timeline: --lp-band block;
-        }
-
-        .lp-band-track {
-            animation: lp-band-move linear both;
-            animation-timeline: --lp-band;
-            animation-range: cover 0% cover 100%;
-        }
-
-        .lp-ghost {
-            animation: lp-ghost-move linear both;
-            animation-timeline: view();
-            animation-range: cover 0% cover 100%;
-        }
-    }
 
     /* Rels faqat katta ekranda mahkamlanadi: bo'lim ichida qancha yurilgani — `--p` */
     @media (prefers-reduced-motion: no-preference) and (width >= 64rem) {

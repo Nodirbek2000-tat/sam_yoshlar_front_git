@@ -1,17 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type PointerEvent, type ReactNode } from "react";
-
-import { cn } from "@/lib/cn";
+import type { PointerEvent, ReactNode } from "react";
 
 /**
- * Bosh sahifaning qo'lga «javob beradigan» qismlari — kutubxonasiz.
+ * Bosh sahifaning qo'lga «javob beradigan» tugmasi — kutubxonasiz.
  *
  * MagneticLink — kursor yaqinlashganda tugma unga tortiladi, qo'yib
  *                yuborilganda prujina bilan joyiga qaytadi.
- * SpotlightCard — karta kursor tomonga biroz egiladi, chegara va ichi
- *                 kursor turgan joyda yonadi.
  *
  * Harakat CSS o'tishlari bilan: JS faqat kursor joyini o'zgaruvchiga yozadi,
  * React qayta chizilmaydi. Faqat sichqonchada ishlaydi (telefonda keraksiz).
@@ -61,59 +57,6 @@ export function MagneticLink({
             <Link href={href} className={className}>
                 {children}
             </Link>
-        </div>
-    );
-}
-
-export function SpotlightCard({
-    className,
-    children,
-    tilt = 7,
-}: {
-    className?: string;
-    children: ReactNode;
-    /** Egilish darajasi (gradus) */
-    tilt?: number;
-}) {
-    const ref = useRef<HTMLDivElement>(null);
-
-    function onMove(event: PointerEvent<HTMLDivElement>) {
-        const element = ref.current;
-        if (!element) return;
-
-        const rect = element.getBoundingClientRect();
-        const px = (event.clientX - rect.left) / rect.width;
-        const py = (event.clientY - rect.top) / rect.height;
-
-        // Yog'du uchun — CSS o'zgaruvchilari (ichki `spotlight` ham shu yerdan o'qiydi)
-        element.style.setProperty("--mx", `${px * 100}%`);
-        element.style.setProperty("--my", `${py * 100}%`);
-
-        if (motionAllowed(event)) {
-            element.style.setProperty("--rx", `${(0.5 - py) * tilt}deg`);
-            element.style.setProperty("--ry", `${(px - 0.5) * tilt}deg`);
-        }
-    }
-
-    function onLeave() {
-        ref.current?.style.setProperty("--rx", "0deg");
-        ref.current?.style.setProperty("--ry", "0deg");
-    }
-
-    return (
-        <div
-            ref={ref}
-            onPointerMove={onMove}
-            onPointerLeave={onLeave}
-            style={{
-                transform: "perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))",
-            }}
-            className={cn(
-                "spotlight-border h-full rounded-2xl p-px transition-transform duration-500 ease-out",
-                className,
-            )}
-        >
-            {children}
         </div>
     );
 }

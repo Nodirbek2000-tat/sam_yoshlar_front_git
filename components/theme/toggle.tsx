@@ -29,12 +29,15 @@ function useMounted() {
 
 /** Uchta holatli almashtirgich: kunduzgi / kechki / tizim. */
 export function ThemeToggle({ className }: { className?: string }) {
-    const { theme, setTheme } = useTheme();
+    const { theme, setTheme, forcedTheme } = useTheme();
     // Server tomonda tanlov noma'lum — hydration mos kelishi uchun kutamiz
     const mounted = useMounted();
 
     const current = mounted ? (theme ?? "system") : "system";
     const index = Math.max(0, OPTIONS.findIndex((option) => option.value === current));
+
+    // Sahifa rejimni o'zi belgilagan (bosh sahifa doim tungi) — almashtirgich keraksiz
+    if (forcedTheme) return null;
 
     return (
         <div

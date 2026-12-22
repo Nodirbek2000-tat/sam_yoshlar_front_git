@@ -15,7 +15,7 @@ const FundedDialog = dynamic(() => import("./funded-dialog"), { ssr: false });
 const MARQUEE_FROM = 4;
 
 /**
- * Bosh sahifaning eng tepasi: «Mablag' olgan startuplar».
+ * Bosh sahifadagi «Mablag' olgan startuplar» — ortidan kometa uchib o'tadi.
  *
  * Kartalar cheksiz lentada sekin suzadi (sichqoncha ustida to'xtaydi),
  * bosilsa — qisqa batafsil ma'lumot oynada ochiladi. «Harakatni kamaytirish»
@@ -58,18 +58,7 @@ export function FundedStartups({ data }: { data: FundedList }) {
     ].filter(Boolean);
 
     return (
-        <section ref={section} id="mablag" className="tone-emerald relative scroll-mt-16 overflow-hidden border-b border-line">
-            {/* Orqa fon: yumshoq yog'du va to'r */}
-            <div
-                aria-hidden
-                className="pointer-events-none absolute -left-40 -top-48 size-[38rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--tone)_22%,transparent),transparent_68%)]"
-            />
-            <div
-                aria-hidden
-                className="pointer-events-none absolute -right-48 top-10 size-[34rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,#3b82f6_16%,transparent),transparent_68%)]"
-            />
-            <div className="grid-lines absolute inset-0 opacity-[0.25] [mask-image:radial-gradient(70%_70%_at_50%_0%,#000,transparent)]" />
-
+        <section ref={section} id="mablag" className="tone-emerald relative scroll-mt-16 overflow-hidden">
             <div className="container-page relative pb-6 pt-10 md:pt-14">
                 <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                     <div className="max-w-2xl">
@@ -104,16 +93,6 @@ export function FundedStartups({ data }: { data: FundedList }) {
                     className="funded-marquee marquee relative overflow-hidden pb-12 pt-4"
                     style={{ "--funded-duration": `${Math.max(30, items.length * 7)}s` } as CSSProperties}
                 >
-                    {/* Chetlar so'nadi: niqob (mask) o'rniga ustidagi gradient — lenta
-                        har kadrda alohida qatlamga qayta yig'ilmaydi */}
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-[5%] bg-gradient-to-r from-page to-transparent"
-                    />
-                    <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-[5%] bg-gradient-to-l from-page to-transparent"
-                    />
                     {/* Oraliq kartaning o'ng chetida — ikki nusxa aynan teng, lenta sakramaydi */}
                     <div className="marquee-track funded-track">
                         {[...items, ...items].map((item, index) => (

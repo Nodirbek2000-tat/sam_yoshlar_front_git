@@ -1,0 +1,820 @@
+/* ==========================================================================
+   Bosh sahifa — «Samarqand koinotdan»
+
+   3D sahna (`.osmon`) butun ekran ortida turadi, matn uning ustida yuradi.
+   Hammasi `html:has(.osmon)` ga bog'langan: boshqa sahifaga o'tilganda bu
+   uslublarning birortasi ham qolmaydi.
+   ========================================================================== */
+
+html:has(.osmon) {
+    background: #060a18;
+}
+
+html:has(.osmon) body {
+    --page: #060a18;
+    --surface: #0f1833;
+    --raised: #0b1229;
+    --line: rgb(152 176 255 / 0.17);
+    --line-soft: rgb(152 176 255 / 0.09);
+    --text: #f1f5ff;
+    --muted: #afbcdc;
+    --faint: #8b99bf;
+    --accent: #4fe0b5;
+    --accent-soft: rgb(79 224 181 / 0.14);
+    --accent-text: #7debc9;
+    --invert: #ffffff;
+    --on-invert: #060a18;
+
+    background: transparent;
+}
+
+/* Sarlavha: sahna ustida har kadrda xiralashtirish (blur) qimmat — oddiy so'nuvchi fon */
+html:has(.osmon) [data-site-header] {
+    border-bottom-width: 0;
+    background: linear-gradient(rgb(6 10 24 / 0.96), rgb(6 10 24 / 0.86) 72%, transparent);
+    backdrop-filter: none;
+}
+
+html:has(.osmon) footer {
+    position: relative;
+    background: rgb(5 8 20 / 0.92);
+}
+
+/* --- Sahna --- */
+
+/* 3D yuklanguncha (yoki umuman ishlamasa) shu tun ko'rinadi */
+.osmon {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    background:
+        radial-gradient(120vmax 46vmax at 50% 128%, rgb(255 178 92 / 0.34), rgb(63 120 255 / 0.16) 45%, transparent 62%),
+        radial-gradient(60vmax 44vmax at 88% 8%, rgb(74 58 168 / 0.32), transparent 70%),
+        radial-gradient(50vmax 40vmax at 6% 30%, rgb(24 92 140 / 0.26), transparent 70%),
+        #060a18;
+}
+
+.osmon-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 1.6s ease;
+}
+
+.osmon-canvas[data-ready] {
+    opacity: 1;
+}
+
+/* --- Matn --- */
+
+.os-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    line-height: 1.25rem;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.os-label-n {
+    color: var(--accent-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.os-label-line {
+    width: 2rem;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+}
+
+.os-title {
+    margin-top: 1.1rem;
+    font-size: clamp(2.2rem, 5.2vw, 3.7rem);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    text-shadow: 0 2px 30px rgb(6 10 24 / 0.7);
+}
+
+.os-title-small {
+    font-size: clamp(1.8rem, 3.4vw, 2.3rem);
+}
+
+.os-lead {
+    font-size: 1.03rem;
+    line-height: 1.65;
+    color: var(--muted);
+    text-shadow: 0 1px 18px rgb(6 10 24 / 0.85);
+}
+
+.os-hero-title {
+    font-size: clamp(2.7rem, 7.2vw, 5.4rem);
+    font-weight: 700;
+    line-height: 1.01;
+    letter-spacing: -0.045em;
+    text-shadow: 0 4px 44px rgb(6 10 24 / 0.75);
+}
+
+/* Quyosh chiqishi rangida: oltin → firuza */
+.os-gradient {
+    background: linear-gradient(96deg, #fff1cf 4%, #ffc371 32%, #5eead4 82%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+}
+
+.os-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: rgb(10 17 38 / 0.7);
+    padding: 0.5rem 1rem;
+    font-size: 13px;
+    color: var(--muted);
+    transition:
+        color 0.25s,
+        border-color 0.25s;
+}
+
+.os-all:hover {
+    border-color: var(--accent);
+    color: var(--text);
+}
+
+/* --- Tugmalar --- */
+
+.os-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    border: 1px solid rgb(180 200 255 / 0.34);
+    border-radius: 99px;
+    background: rgb(10 17 38 / 0.66);
+    padding: 0.95rem 1.6rem;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    transition:
+        border-color 0.3s,
+        box-shadow 0.4s;
+}
+
+.os-button:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 34px -8px var(--accent);
+}
+
+.os-button-main {
+    border-color: transparent;
+    background: linear-gradient(100deg, #ffd891, #ffb35c);
+    color: #1b1204;
+    box-shadow: 0 10px 44px -14px rgb(255 178 92 / 0.8);
+}
+
+.os-button-main:hover {
+    box-shadow: 0 12px 60px -10px rgb(255 190 110 / 0.95);
+}
+
+/* --- Kartalar: sahna ustida o'qiladigan to'q oyna (blur'siz — yengil) --- */
+
+.os-card {
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: linear-gradient(160deg, rgb(20 31 66 / 0.86), rgb(9 14 32 / 0.86));
+}
+
+.os-card-live {
+    transition:
+        opacity 0.8s var(--ease-soft),
+        transform 0.45s var(--ease-soft),
+        border-color 0.3s,
+        box-shadow 0.45s;
+}
+
+.os-card-live:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in oklab, var(--tone) 60%, transparent);
+    box-shadow: 0 22px 60px -30px var(--tone);
+}
+
+.os-card-n {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--tone-text);
+}
+
+.os-badge {
+    display: inline-flex;
+    border: 1px solid var(--tone-line);
+    border-radius: 99px;
+    background: var(--tone-soft);
+    padding: 0.25rem 0.75rem;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--tone-text);
+}
+
+/* --- Ochilish --- */
+
+.os-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: calc(100svh - 3.75rem);
+    padding-block: 2rem 5rem;
+}
+
+/* Matn ostidagi yumshoq soya — shahar chiroqlari harflarga xalaqit bermasin */
+.os-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(58rem 34rem at 20% 50%, rgb(6 10 24 / 0.74), transparent 72%);
+}
+
+.os-hero > div {
+    position: relative;
+}
+
+.os-hero .os-hero-title {
+    max-width: 58rem;
+    font-size: clamp(2.6rem, 5.1vw, 4.5rem);
+}
+
+.os-cue {
+    position: absolute;
+    bottom: 1.6rem;
+    left: 50%;
+    width: 1px;
+    height: 3.2rem;
+    overflow: hidden;
+    background: rgb(255 255 255 / 0.18);
+}
+
+.os-cue::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent, #ffc371);
+    animation: os-cue 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+
+@keyframes os-cue {
+    from {
+        transform: translateY(-100%);
+    }
+    to {
+        transform: translateY(100%);
+    }
+}
+
+/* Yer ustidagi belgi: joyini sahna har kadrda suradi */
+.os-pin {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.9s;
+}
+
+.os-pin[data-on] {
+    opacity: 1;
+}
+
+.os-pin::before {
+    content: "";
+    position: absolute;
+    bottom: 0.4rem;
+    left: 0;
+    width: 1px;
+    height: 2.6rem;
+    background: linear-gradient(#5eead4, transparent);
+}
+
+.os-pin > span {
+    position: absolute;
+    bottom: 3rem;
+    left: 0;
+    transform: translateX(-50%);
+    border: 1px solid rgb(94 234 212 / 0.55);
+    border-radius: 99px;
+    background: rgb(6 14 28 / 0.82);
+    padding: 0.2rem 0.75rem;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #c9fff1;
+}
+
+/* Telefonda shahar matn va tugmalar ortida qoladi — belgi ularga xalaqit beradi */
+@media (width < 64rem) {
+    .os-pin {
+        display: none;
+    }
+}
+
+/* Kamera Samarqandga tushayotganda bo'sh yo'l, oxirida — sonlar */
+.os-landing {
+    display: flex;
+    align-items: flex-end;
+    min-height: 105svh;
+    padding-bottom: 9svh;
+}
+
+.os-stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+}
+
+.os-stat {
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: rgb(8 13 30 / 0.8);
+    padding: 1.1rem 1.25rem;
+}
+
+.os-stat:first-child {
+    grid-column: span 2;
+}
+
+.os-stat-value {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.4vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--tone-text);
+}
+
+@media (width >= 48rem) {
+    .os-stats {
+        grid-template-columns: repeat(5, 1fr);
+    }
+
+    .os-stat:first-child {
+        grid-column: auto;
+    }
+}
+
+/* --- Umumiy joylashuv --- */
+
+.os-air {
+    padding-block: 18svh;
+}
+
+.os-block {
+    padding-block: clamp(4rem, 11svh, 7rem);
+}
+
+.os-lists {
+    padding-top: 12svh;
+}
+
+/* Telefonda 3D dunyo tepada turadi — matn undan pastda boshlanadi. Aylantirilganda
+   matn dunyo ustiga chiqadi, shuning uchun orqasida yumshoq soya bor. */
+@media (width < 64rem) {
+    .os-split,
+    .os-worlds {
+        padding-top: 50svh;
+    }
+
+    .os-split > div,
+    .os-sheet {
+        position: relative;
+    }
+
+    .os-split > div::before,
+    .os-sheet::before {
+        content: "";
+        position: absolute;
+        inset: -7rem -1.25rem -4rem;
+        z-index: -1;
+        background: linear-gradient(transparent, rgb(6 10 24 / 0.8) 9rem, rgb(6 10 24 / 0.8) calc(100% - 6rem), transparent);
+    }
+
+    .os-world .os-passport {
+        display: none;
+    }
+}
+
+.os-funded > section {
+    border: 0;
+    padding-block: 6svh;
+}
+
+@media (width >= 64rem) {
+    .os-split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 3rem;
+        padding-top: 18svh;
+    }
+
+    .os-split-right > div {
+        grid-column: 2;
+    }
+}
+
+/* --- Xarita --- */
+
+.os-map {
+    position: relative;
+    padding-block: 54svh 12svh;
+    pointer-events: none;
+}
+
+.os-map > * {
+    pointer-events: auto;
+}
+
+.os-map-pad {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y;
+}
+
+.os-map-label {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 20;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.os-map-label:not([data-on]) {
+    display: none;
+}
+
+.os-map-label > div {
+    transform: translate(-50%, calc(-100% - 1.4rem));
+    width: max-content;
+    border: 1px solid rgb(94 234 212 / 0.5);
+    border-radius: 0.8rem;
+    background: rgb(8 14 32 / 0.92);
+    padding: 0.6rem 0.9rem;
+}
+
+.os-map-total {
+    display: flex;
+    gap: 2.2rem;
+    margin-top: 1.6rem;
+}
+
+.os-map-total dd {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+.os-map-total dt {
+    margin-top: 0.4rem;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.os-map-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin-top: 1rem;
+}
+
+.os-map-list button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 2.75rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 0.75rem;
+    background: rgb(9 15 34 / 0.78);
+    padding: 0.4rem 0.8rem;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: left;
+    color: var(--muted);
+    transition:
+        color 0.2s,
+        border-color 0.2s,
+        background-color 0.2s;
+}
+
+.os-map-list button:hover,
+.os-map-list button[aria-pressed="true"] {
+    border-color: rgb(94 234 212 / 0.55);
+    background: rgb(20 52 66 / 0.85);
+    color: #fff;
+}
+
+.os-map-count {
+    display: flex;
+    gap: 0.6rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.os-map-count > :first-child {
+    color: #5eead4;
+}
+
+.os-map-count > :last-child {
+    color: #fbbf6b;
+}
+
+@media (width >= 64rem) {
+    .os-map {
+        display: grid;
+        align-content: center;
+        justify-items: start;
+        min-height: 125svh;
+        padding-block: 12svh;
+    }
+
+    .os-map-list {
+        width: min(29rem, 42vw);
+    }
+}
+
+/* --- Koinotga sakrash: so'zlar yulduzlar bilan birga ro'paradan uchib o'tadi --- */
+
+.os-warp {
+    display: none;
+}
+
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .os-warp {
+            display: block;
+            height: 230svh;
+            view-timeline: --os-warp block;
+        }
+
+        .os-warp-view {
+            position: sticky;
+            top: 0;
+            display: grid;
+            place-items: center;
+            height: 100svh;
+            overflow: hidden;
+        }
+
+        .os-warp-view > span {
+            --at: calc(28% + var(--i) * 12%);
+
+            grid-area: 1 / 1;
+            font-family: var(--font-display);
+            font-size: clamp(2.6rem, 9vw, 7rem);
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            color: #fff;
+            text-shadow: 0 0 60px rgb(120 190 255 / 0.55);
+            opacity: 0;
+            animation: os-fly linear both;
+            animation-timeline: --os-warp;
+            animation-range: cover var(--at) cover calc(var(--at) + 17%);
+        }
+    }
+}
+
+@keyframes os-fly {
+    0% {
+        opacity: 0;
+        transform: scale(0.12);
+    }
+    45% {
+        opacity: 1;
+    }
+    60% {
+        opacity: 1;
+    }
+    88% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(4.6);
+    }
+}
+
+/* --- Yo'nalishlar --- */
+
+.os-world {
+    top: 3.75rem;
+    display: flex;
+    flex-direction: column;
+}
+
+.os-passport {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border-color: color-mix(in oklab, var(--dir) 55%, transparent);
+    padding: 0.85rem 1.1rem;
+    box-shadow: 0 0 60px -26px var(--dir);
+    animation: os-passport 0.55s var(--ease-soft);
+}
+
+@keyframes os-passport {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+}
+
+.os-passport-n {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: color-mix(in oklab, var(--dir) 65%, white);
+}
+
+.os-passport-n span {
+    font-size: 0.85rem;
+    letter-spacing: 0;
+    color: var(--faint);
+}
+
+.os-dirs {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.os-dir {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border: 1px solid var(--line-soft);
+    border-radius: 1.2rem;
+    background: rgb(9 15 34 / 0.72);
+    padding: 0.9rem 1.1rem;
+    transition:
+        border-color 0.35s,
+        background-color 0.35s,
+        transform 0.5s var(--ease-soft);
+}
+
+.os-dir-img {
+    width: 3.25rem;
+    height: 3.25rem;
+    flex-shrink: 0;
+    transition: transform 0.5s var(--ease-soft);
+}
+
+.os-dir-name {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text);
+}
+
+.os-dir-text {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.os-dir-arrow {
+    color: var(--faint);
+    transition: transform 0.35s var(--ease-soft);
+}
+
+.os-dirs > [data-active] .os-dir {
+    border-color: color-mix(in oklab, var(--dir) 70%, transparent);
+    background: color-mix(in oklab, var(--dir) 17%, rgb(9 15 34 / 0.88));
+}
+
+.os-dirs > [data-active] .os-dir-img {
+    transform: scale(1.14) rotate(-4deg);
+}
+
+.os-dir:hover .os-dir-arrow {
+    transform: translate(3px, -3px);
+    color: #fff;
+}
+
+@media (width >= 64rem) {
+    .os-world {
+        justify-content: space-between;
+        gap: 2rem;
+        height: calc(100svh - 3.75rem);
+        padding-block: 2.2rem;
+    }
+
+    .os-dir {
+        padding: 1.15rem 1.3rem;
+    }
+
+    .os-dirs > [data-active] .os-dir {
+        transform: translateX(-0.9rem);
+    }
+}
+
+/* --- Yo'l: qadamlar orasida yulduz tug'iladi --- */
+
+.os-steps {
+    position: relative;
+    margin-top: 3rem;
+}
+
+.os-steps::before {
+    content: "";
+    position: absolute;
+    inset: 0.6rem auto 30svh 0.35rem;
+    width: 1px;
+    background: linear-gradient(transparent, var(--line) 8%, var(--line) 86%, transparent);
+}
+
+.os-step {
+    position: relative;
+    min-height: 46svh;
+    padding-left: 2.4rem;
+}
+
+.os-step:last-child {
+    min-height: 34svh;
+}
+
+.os-step-n {
+    font-family: var(--font-display);
+    font-size: clamp(3.4rem, 8vw, 5.6rem);
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -0.06em;
+    color: var(--tone-text);
+}
+
+.os-step-dot {
+    position: absolute;
+    top: 1.4rem;
+    left: 0;
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 50%;
+    background: var(--tone);
+    transition: box-shadow 0.6s;
+}
+
+html.fx .os-step {
+    opacity: 0.36;
+    transition: opacity 0.6s;
+}
+
+html.fx .os-step[data-active] {
+    opacity: 1;
+}
+
+.os-step[data-active] .os-step-dot {
+    box-shadow:
+        0 0 0 6px color-mix(in oklab, var(--tone) 24%, transparent),
+        0 0 34px 6px var(--tone);
+}
+
+/* --- Chaqiriq: Samarqandda tong --- */
+
+.os-call {
+    min-height: 210svh;
+}
+
+.os-call-view {
+    position: sticky;
+    top: 0;
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    padding-block: 5rem 30svh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .osmon-canvas {
+        transition: none;
+    }
+
+    .os-cue {
+        display: none;
+    }
+}

@@ -16,13 +16,11 @@ import { useEffect } from "react";
  *   data-scene="spy"   ro'yxat: ekran o'rtasiga eng yaqin `[data-spy-item]`
  *                      `data-active` oladi, bo'limga `--active` (tartib raqami)
  *
- * `[data-scroll-bar]` — sahifa qancha o'qilganini ko'rsatuvchi chiziq.
- *
  * Har bir kadrda faqat ekran yaqinidagi sahnalar o'lchanadi. «Harakatni
  * kamaytirish» yoqilgan bo'lsa umuman ishlamaydi — sahifa oddiy ko'rinishda.
  *
  * Brauzer aylantirish vaqt o'qini (`animation-timeline: view()`) qo'llasa,
- * uzluksiz harakatlar (`view` sahnalar, rels `--p`, o'qish chizig'i) CSS'da
+ * uzluksiz harakatlar (`view` sahnalar, rels `--p`) CSS'da
  * bajariladi — `globals.css` oxiri. Bu yerda faqat qadamli narsalar qoladi:
  * `--step`, `--idx`, `data-active` — ular kamdan-kam o'zgaradi.
  */
@@ -30,7 +28,6 @@ export function ScrollScenes() {
     useEffect(() => {
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-        const root = document.documentElement;
         // Uzluksiz harakatni brauzer o'zi bajaradimi (JS har kadrda yozmasin)
         const cssDriven =
             typeof CSS !== "undefined" &&
@@ -41,7 +38,6 @@ export function ScrollScenes() {
         const scenes = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).filter(
             (scene) => !(cssDriven && scene.dataset.scene === "view"),
         );
-        const bar = cssDriven ? null : document.querySelector<HTMLElement>("[data-scroll-bar]");
         const near = new Set<HTMLElement>();
         const items = new Map<HTMLElement, HTMLElement[]>();
         let frame = 0;
@@ -71,8 +67,6 @@ export function ScrollScenes() {
         function update() {
             frame = 0;
             const viewport = window.innerHeight;
-            const scrollY = window.scrollY;
-            const max = root.scrollHeight - viewport;
 
             // 1-bosqich: faqat o'lchash. Yozish bilan aralashtirilsa brauzer har
             // o'qishda sahifani qayta hisoblaydi («layout thrash») — sahifa qotadi.
@@ -108,8 +102,6 @@ export function ScrollScenes() {
             }
 
             // 2-bosqich: faqat yozish
-            if (bar) bar.style.transform = `scaleX(${max > 0 ? clamp(scrollY / max) : 0})`;
-
             for (const { scene, kind, value } of plans) {
                 if (kind === "spy") {
                     if (write(scene, "--active", String(value))) {
@@ -140,8 +132,8 @@ export function ScrollScenes() {
         }
 
         const schedule = () => {
-            // Yaqinda sahna yo'q va chiziqni CSS yuritadi — kadr so'ramaymiz (asosiy oqim bo'sh qoladi)
-            if (!bar && near.size === 0) return;
+            // Yaqinda sahna yo'q — kadr so'ramaymiz (asosiy oqim bo'sh qoladi)
+            if (near.size === 0) return;
             if (!frame) frame = requestAnimationFrame(update);
         };
 
