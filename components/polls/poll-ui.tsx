@@ -7,7 +7,7 @@ import { formatNumber, formatShortDate } from "@/lib/format";
 import { toneClass } from "@/lib/tone";
 import type { Poll, PollOption } from "@/lib/types";
 
-import { inNomination, nominationEmoji, nominationsOf, nominationTone } from "./contest-ui";
+import { inNomination, nominationEmoji, publicNominations } from "./contest-ui";
 
 /**
  * So'rovnomaning umumiy bo'laklari — ro'yxat kartasi, nomzod surati,
@@ -123,7 +123,7 @@ export function PollPill({
 /** Ro'yxatdagi karta: muqova, peshqadam uchtalik, ovoz berish tugmasi. */
 export function PollCard({ poll }: { poll: Poll }) {
     const min = poll.podium_min_votes ?? 1000;
-    const nominations = nominationsOf(poll);
+    const nominations = publicNominations(poll);
     // Peshqadamlar — faqat chegaradan o'tganlar (kam ovoz bilan «1-o'rin» chiqmasin)
     const leaders = poll.show_results
         ? poll.options.filter((option) => qualifies(option, min))
@@ -170,7 +170,7 @@ export function PollCard({ poll }: { poll: Poll }) {
                             {formatShortDate(poll.ends_at)} gacha
                         </span>
                     )}
-                    {nominations.length > 0 && (
+                    {nominations.length > 1 && (
                         <span className="inline-flex items-center gap-1.5">
                             <Icon name="trophy" size={13} />
                             {nominations.length} yo&apos;nalish
@@ -220,6 +220,8 @@ export function PollCard({ poll }: { poll: Poll }) {
                             );
                         })}
                     </ol>
+                ) : !poll.options_count ? (
+                    <p className="mt-5 text-[13px] text-faint">Nomzodlar tez orada qo&apos;shiladi.</p>
                 ) : (
                     <div className="mt-5 flex items-center">
                         {poll.options.map((option, index) => (
@@ -273,14 +275,14 @@ export function PollCard({ poll }: { poll: Poll }) {
 
 /** Yo'nalishli so'rovnoma kartasi: har yo'nalish va uning peshqadami. */
 function NominationLeaders({ poll, min }: { poll: Poll; min: number }) {
-    const nominations = nominationsOf(poll);
+    const nominations = publicNominations(poll);
     return (
         <ul className="mt-5 space-y-2">
-            {nominations.slice(0, 6).map((item, index) => {
+            {nominations.slice(0, 6).map((item) => {
                 const first = poll.options.find((option) => inNomination(option, item.id));
                 const leader = poll.show_results && qualifies(first, min) ? first : null;
                 return (
-                    <li key={item.id} className={cn(nominationTone(index), "flex items-center gap-3")}>
+                    <li key={item.id} className={cn(item.tone, "flex items-center gap-3")}>
                         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tone-soft text-[15px]">
                             {nominationEmoji(item)}
                         </span>
@@ -358,7 +360,7 @@ export function PollArt({ options }: { options: PollOption[] }) {
 export function PollBanner({ poll }: { poll: Poll }) {
     const min = poll.podium_min_votes ?? 1000;
     // 1-o'rinni teng ovoz bilan bir nechta nomzod bo'lishishi mumkin
-    const nominations = poll.categories?.length ?? 0;
+    const nominations = publicNominations(poll).length;
     const leaders =
         poll.show_results && !nominations
             ? poll.options.filter((option) => option.rank === 1 && qualifies(option, min))
@@ -390,7 +392,7 @@ export function PollBanner({ poll }: { poll: Poll }) {
                 </h2>
                 <p className="mt-1.5 text-[13px] text-muted">
                     {poll.options_count} {optionsNoun(poll)}
-                    {nominations > 0 && ` · ${nominations} yo'nalish`}
+                    {nominations > 1 && ` · ${nominations} yo'nalish`}
                     {poll.total_votes !== null && ` · ${formatNumber(poll.total_votes)} ovoz`}
                     {leaders.length > 0 && (
                         <>

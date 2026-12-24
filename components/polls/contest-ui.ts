@@ -39,7 +39,7 @@ export const LEADERS_PRESET: { title: string; emoji: string }[] = [
 export const OTHER_ID = 0;
 
 /**
- * Sahifadagi yo'nalishlar ro'yxati. Yo'nalishsiz nomzod bo'lsa —
+ * Barcha yo'nalishlar (panel uchun). Yo'nalishsiz nomzod bo'lsa —
  * oxirida «Boshqa nomzodlar» guruhi.
  */
 export function nominationsOf(poll: Pick<Poll, "categories" | "options" | "show_results">): PollCategory[] {
@@ -58,6 +58,21 @@ export function nominationsOf(poll: Pick<Poll, "categories" | "options" | "show_
     }
     return list;
 }
+
+/** Saytda ko'rinadigan yo'nalish — o'z rangi bilan */
+export type PublicNomination = PollCategory & { tone: string };
+
+/**
+ * Saytdagi yo'nalishlar: faqat nomzodi borlari. Nomzodi yo'q yo'nalishda ovoz
+ * berib bo'lmaydi — birinchi nomzod qo'shilishi bilan o'zi chiqadi. Rang to'liq
+ * ro'yxatdagi tartibdan olinadi: panelda va arizada ham xuddi shunday.
+ */
+export const publicNominations = (
+    poll: Pick<Poll, "categories" | "options" | "show_results">,
+): PublicNomination[] =>
+    nominationsOf(poll)
+        .map((item, index) => ({ ...item, tone: nominationTone(index) }))
+        .filter((item) => item.options_count > 0);
 
 export const inNomination = (option: PollOption, id: number) =>
     (option.category ?? OTHER_ID) === id;

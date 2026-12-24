@@ -8,15 +8,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { Icon } from "@/components/icon";
 import { Img } from "@/components/img";
-import { RichText } from "@/components/rich-text";
 import { cn } from "@/lib/cn";
-import { foldText, formatNumber, formatShortDate, formatTime } from "@/lib/format";
-import type { Poll, PollCategory, PollOption, PollVoteResult } from "@/lib/types";
+import { foldText, formatNumber } from "@/lib/format";
+import type { Poll, PollOption, PollVoteResult } from "@/lib/types";
 import { useSessionUser } from "@/lib/use-session-user";
 
-import { inNomination, nominationEmoji, nominationsOf, nominationTone } from "./contest-ui";
-import { HeroStat, Num, remaining, ShareButton, useNow } from "./poll-board";
-import { Avatar, initials, medalOf, placeOf, PollPill, qualifies } from "./poll-ui";
+import { ContestHero, leaderOf, LeadersPanel } from "./contest-hero";
+import { inNomination, nominationEmoji, nominationTone, publicNominations } from "./contest-ui";
+import { Num, useNow } from "./poll-board";
+import { Avatar, initials, medalOf, placeOf } from "./poll-ui";
 
 const VoteDialog = dynamic(() => import("./vote-dialog"), { ssr: false });
 
@@ -25,6 +25,9 @@ const REFRESH_MS = 12_000;
 
 /** Bir martada ko'rsatiladigan nomzodlar */
 const PAGE = 24;
+
+/** Shundan ko'p nomzodda qidiruv chiqadi — kam bo'lsa hammasi shundoq ham ko'rinadi */
+const SEARCH_FROM = 12;
 
 /** Yo'nalish havolada: /sorovnomalar/<slug>?yonalish=3 — ulashilganda o'sha yo'nalish ochiladi */
 const PARAM = "yonalish";
@@ -40,7 +43,7 @@ export function ContestBoard({ initial }: { initial: Poll }) {
     const router = useRouter();
     const { user, ready } = useSessionUser();
     const [poll, setPoll] = useState<Poll>(initial);
-    const nominations = useMemo(() => nominationsOf(poll), [poll]);
+    const nominations = useMemo(() => publicNominations(poll), [poll]);
     const [active, setActive] = useState<number>(() => nominations[0]?.id ?? 0);
     const [query, setQuery] = useState("");
     const [district, setDistrict] = useState("");
@@ -60,16 +63,19 @@ export function ContestBoard({ initial }: { initial: Poll }) {
 
     const activeIndex = Math.max(0, nominations.findIndex((item) => item.id === active));
     const nomination = nominations[activeIndex];
-    const tone = nominationTone(activeIndex);
+    const tone = nomination?.tone ?? nominationTone(0);
+    /** Tanlangan yo'nalish yopilib qolsa — birinchisi ochiladi */
+    const current = nomination?.id ?? active;
+    /** Bitta yo'nalish: tanlashga hojat yo'q — lenta va jadval chiqmaydi */
+    const single = nominations.length === 1;
 
-    // Havoladagi yo'nalish (?yonalish=3) — sahifa ochilganda bir marta
+    // Havoladagi yo'nalish (?yonalish=3) — sahifa ochilganda bir marta. Ro'yxatda
+    // bo'lmasa ham eslab qolinadi: keshdagi sahifa eskirgan bo'lsa, u birinchi
+    // yangilanishda chiqadi; umuman bo'lmasa — birinchi yo'nalish ochiq turadi
     useEffect(() => {
-        const wanted = Number(new URLSearchParams(window.location.search).get(PARAM));
-        if (wanted && nominations.some((item) => item.id === wanted)) {
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setActive(wanted);
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        const wanted = new URLSearchParams(window.location.search).get(PARAM);
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (wanted && /^\d+$/.test(wanted)) setActive(Number(wanted));
     }, []);
 
     const choose = useCallback((id: number, scroll = false) => {
@@ -80,7 +86,10 @@ export function ContestBoard({ initial }: { initial: Poll }) {
         const url = new URL(window.location.href);
         url.searchParams.set(PARAM, String(id));
         window.history.replaceState(null, "", url);
-        if (scroll) listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (!scroll) return;
+        // Klaviaturada ham davomi shu yerdan bo'lsin — jadval ro'yxatdan pastda
+        listRef.current?.focus({ preventScroll: true });
+        listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, []);
 
     const refresh = useCallback(() => {
@@ -136,19 +145,22 @@ export function ContestBoard({ initial }: { initial: Poll }) {
         return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
     }, [options]);
 
+    // Qidiruv ko'rinmay turganda filtr ham ishlamaydi — uni tozalab bo'lmas edi
+    const searchable = options.length > SEARCH_FROM;
     const visible = useMemo(() => {
+        if (!searchable) return options;
         const text = foldText(query);
         return options.filter(
             (option) =>
                 (!district || option.district === district) &&
                 (!text || foldText(`${option.name} ${option.mahalla}`).includes(text)),
         );
-    }, [options, query, district]);
+    }, [options, searchable, query, district]);
 
     function startVote(option: PollOption) {
         if (!poll.is_open || chosen) return;
         if (ready && !user) {
-            router.push(`/kirish?next=${encodeURIComponent(`${path}?${PARAM}=${active}`)}`);
+            router.push(`/kirish?next=${encodeURIComponent(`${path}?${PARAM}=${current}`)}`);
             return;
         }
         setTarget(option);
@@ -161,224 +173,132 @@ export function ContestBoard({ initial }: { initial: Poll }) {
 
     return (
         <>
-            {/* ------------------------------------------------ Sarlavha */}
-            <section className={cn(tone, "relative overflow-hidden border-b border-line")}>
-                <div aria-hidden className="aurora" />
-                <div className="grid-lines absolute inset-0 opacity-[0.3] [mask-image:radial-gradient(70%_60%_at_50%_0%,#000,transparent)]" />
-                <div
-                    aria-hidden
-                    className="pointer-events-none absolute -right-40 -top-48 size-[38rem] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--tone)_24%,transparent),transparent_68%)] transition-colors duration-700"
-                />
-
-                {/* `min-w-0` — grid ustuni ichidagi uzun (qisqartiriladigan) matn bilan kengayib ketmasin */}
-                <div className="container-page relative grid gap-10 py-10 md:py-14 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-                    <div className="min-w-0">
-                        <nav className="flex items-center gap-2 text-[12.5px] text-faint">
-                            <Link href="/elonlar" className="hover:text-text">
-                                E&apos;lonlar
-                            </Link>
-                            <span>/</span>
-                            <Link href="/sorovnomalar" className="hover:text-text">
-                                So&apos;rovnomalar
-                            </Link>
-                        </nav>
-
-                        <PollPill poll={poll} className="mt-5" />
-
-                        <h1 className="mt-4 max-w-2xl text-[2.1rem] font-semibold leading-[1.06] tracking-tight sm:text-5xl">
-                            {poll.title}
-                        </h1>
-
-                        {poll.description && (
-                            <RichText
-                                text={poll.description}
-                                className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted"
-                            />
-                        )}
-
-                        <dl className="mt-7 grid max-w-lg grid-cols-3 gap-2.5">
-                            <HeroStat label="Jami ovoz">
-                                {reveal ? <Num value={poll.total_votes ?? 0} /> : "—"}
-                            </HeroStat>
-                            <HeroStat label="Nomzodlar">{formatNumber(poll.options_count)}</HeroStat>
-                            <HeroStat label={poll.is_closed ? "Holat" : "Qolgan vaqt"}>
-                                <span
-                                    className="text-[15px]"
-                                    title={
-                                        poll.ends_at
-                                            ? `${formatShortDate(poll.ends_at)}, ${formatTime(poll.ends_at)}`
-                                            : undefined
-                                    }
-                                >
-                                    {poll.is_closed
-                                        ? "Tugagan"
-                                        : poll.ends_at
-                                          ? now
-                                              ? remaining(poll.ends_at, now)
-                                              : formatShortDate(poll.ends_at)
-                                          : "Ochiq"}
-                                </span>
-                            </HeroStat>
-                        </dl>
-
-                        {/* Har yo'nalishda bitta ovoz — qaysilarida berilgani nuqtalarda */}
-                        {nominations.length > 1 && (
-                            <div className="mt-6 flex flex-wrap items-center gap-3">
-                                <span className="flex gap-1.5">
-                                    {nominations.map((item, index) => (
-                                        <span
-                                            key={item.id}
-                                            title={item.title}
-                                            className={cn(
-                                                nominationTone(index),
-                                                "size-2.5 rounded-full transition-colors duration-500",
-                                                votedIn.has(item.id) ? "bg-tone" : "bg-line",
-                                            )}
-                                        />
-                                    ))}
-                                </span>
-                                <span className="text-[13px] text-muted">
-                                    {votedIn.size
-                                        ? `${votedIn.size} / ${nominations.length} yo'nalishda ovoz berdingiz`
-                                        : `Har ${nominations.length} yo'nalishda bittadan ovoz berasiz`}
-                                </span>
-                            </div>
-                        )}
-
-                        <div className="mt-7 flex flex-wrap items-center gap-2.5">
-                            {poll.is_open && (
-                                <a
-                                    href="#nomzodlar"
-                                    className="inline-flex items-center gap-2 rounded-full bg-invert px-5 py-3 text-[14px] font-medium text-on-invert transition-transform hover:-translate-y-0.5"
-                                >
-                                    <Icon name="vote" size={16} />
-                                    Ovoz berish
-                                </a>
-                            )}
-                            <ShareButton title={poll.title} path={path} />
-                        </div>
-                    </div>
-
-                    <LeadersPanel
-                        poll={poll}
-                        nominations={nominations}
-                        active={active}
-                        min={min}
-                        onPick={(id) => choose(id, true)}
-                    />
-                </div>
-            </section>
+            <ContestHero
+                poll={poll}
+                nominations={nominations}
+                votedIn={votedIn}
+                leader={single && nomination ? leaderOf(poll, nomination.id, min) : null}
+                tone={tone}
+                now={now}
+                path={path}
+            />
 
             {/* ------------------------------------------------ Yo'nalishlar lentasi */}
-            <nav
-                aria-label="Yo'nalishlar"
-                className="sticky top-15 z-30 border-b border-line bg-page/90 backdrop-blur-md"
-            >
-                <div className="container-page">
-                    <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] md:-mx-8 md:px-8">
-                        {nominations.map((item, index) => {
-                            const on = item.id === active;
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => choose(item.id)}
-                                    aria-pressed={on}
-                                    className={cn(
-                                        nominationTone(index),
-                                        "inline-flex shrink-0 snap-start items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium transition-all duration-300",
-                                        on
-                                            ? "border-tone-line bg-tone text-page shadow-[0_10px_24px_-14px_var(--tone)]"
-                                            : "border-line bg-raised text-muted hover:border-tone-line hover:text-text",
-                                    )}
-                                >
-                                    <span
+            {!single && nominations.length > 0 && (
+                <nav
+                    aria-label="Yo'nalishlar"
+                    className="sticky top-15 z-30 border-b border-line bg-page/90 backdrop-blur-md"
+                >
+                    <div className="container-page">
+                        <div className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] md:-mx-8 md:scroll-px-8 md:px-8">
+                            {nominations.map((item) => {
+                                const on = item.id === current;
+                                return (
+                                    <button
+                                        key={item.id}
+                                        type="button"
+                                        onClick={() => choose(item.id)}
+                                        aria-pressed={on}
                                         className={cn(
-                                            "grid size-7 place-items-center rounded-full text-[15px]",
-                                            on ? "bg-page/25" : "bg-tone-soft",
+                                            item.tone,
+                                            "inline-flex shrink-0 snap-start items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3.5 text-[13px] font-medium transition-all duration-300",
+                                            on
+                                                ? "border-tone-line bg-tone text-page shadow-[0_10px_24px_-14px_var(--tone)]"
+                                                : "border-line bg-raised text-muted hover:border-tone-line hover:text-text",
                                         )}
                                     >
-                                        {nominationEmoji(item)}
-                                    </span>
-                                    <span className="max-w-[15rem] truncate">{item.title}</span>
-                                    {votedIn.has(item.id) ? (
-                                        <Icon name="check" size={13} strokeWidth={3} />
-                                    ) : (
                                         <span
                                             className={cn(
-                                                "rounded-full px-1.5 text-[11px] tabular-nums",
-                                                on ? "bg-page/25" : "bg-surface",
+                                                "grid size-7 place-items-center rounded-full text-[15px]",
+                                                on ? "bg-page/25" : "bg-tone-soft",
                                             )}
                                         >
-                                            {item.options_count}
+                                            {nominationEmoji(item)}
                                         </span>
-                                    )}
-                                </button>
-                            );
-                        })}
+                                        <span className="max-w-[15rem] truncate">{item.title}</span>
+                                        {votedIn.has(item.id) ? (
+                                            <Icon name="check" size={13} strokeWidth={3} />
+                                        ) : (
+                                            <span
+                                                className={cn(
+                                                    "rounded-full px-1.5 text-[11px] tabular-nums",
+                                                    on ? "bg-page/25" : "bg-surface",
+                                                )}
+                                            >
+                                                {item.options_count}
+                                            </span>
+                                        )}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
-                </div>
-            </nav>
+                </nav>
+            )}
 
             {/* ------------------------------------------------ Tanlangan yo'nalish */}
             <section
                 id="nomzodlar"
                 ref={listRef}
-                className={cn(tone, "container-page scroll-mt-32 py-8 md:py-12")}
+                tabIndex={-1}
+                className={cn(tone, "container-page scroll-mt-32 py-5 outline-none md:py-7")}
             >
                 {nomination ? (
                     <>
-                        <AnimatePresence mode="wait">
+                        <AnimatePresence mode="wait" initial={false}>
                             <motion.header
                                 key={nomination.id}
                                 initial={{ opacity: 0, y: 12 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -8 }}
                                 transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                                className="relative overflow-hidden rounded-[2rem] border border-tone-line bg-tone-soft p-5 md:p-7"
+                                className="relative overflow-hidden rounded-3xl border border-tone-line bg-tone-soft p-3.5 md:px-5 md:py-4"
                             >
                                 <span
                                     aria-hidden
                                     className="pointer-events-none absolute -right-24 -top-28 size-80 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--tone)_30%,transparent),transparent_70%)]"
                                 />
-                                <div className="relative flex flex-col gap-5 md:flex-row md:items-center">
-                                    <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-page text-[32px] shadow-[0_14px_30px_-16px_var(--tone)]">
-                                        {nominationEmoji(nomination)}
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-tone-text">
-                                            Yo&apos;nalish {activeIndex + 1} / {nominations.length}
-                                        </p>
-                                        <h2 className="mt-1 text-[1.45rem] font-semibold leading-tight tracking-tight md:text-[1.75rem]">
-                                            {nomination.title}
-                                        </h2>
-                                        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-                                            <span>{formatNumber(nomination.options_count)} nomzod</span>
-                                            {reveal && (
-                                                <span className="font-medium text-text">
-                                                    <Num value={nominationTotal} /> ovoz
-                                                </span>
-                                            )}
-                                            {reveal && poll.is_open && (
-                                                <span className="inline-flex items-center gap-1.5 text-tone-text">
-                                                    <span className="poll-live relative size-1.5 rounded-full bg-tone" />
-                                                    Jonli reyting
-                                                </span>
-                                            )}
-                                        </p>
+                                <div className="relative flex flex-col gap-3 md:flex-row md:items-center md:gap-5">
+                                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                                        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-page text-[22px] shadow-[0_14px_30px_-16px_var(--tone)] md:size-12 md:text-[25px]">
+                                            {nominationEmoji(nomination)}
+                                        </span>
+                                        <div className="min-w-0">
+                                            <h2 className="text-[1.05rem] font-semibold leading-tight tracking-tight md:text-[1.3rem]">
+                                                {nomination.title}
+                                            </h2>
+                                            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+                                                {/* Yagona yo'nalishda bu sonlar sarlavhada turibdi */}
+                                                {!single && (
+                                                    <span>{formatNumber(nomination.options_count)} nomzod</span>
+                                                )}
+                                                {!single && reveal && (
+                                                    <span className="font-medium text-text">
+                                                        <Num value={nominationTotal} /> ovoz
+                                                    </span>
+                                                )}
+                                                {reveal && poll.is_open && (
+                                                    <span className="inline-flex items-center gap-1.5 text-tone-text">
+                                                        <span className="poll-live relative size-1.5 rounded-full bg-tone" />
+                                                        Jonli reyting
+                                                    </span>
+                                                )}
+                                            </p>
+                                        </div>
                                     </div>
                                     <VoteState
                                         poll={poll}
                                         chosen={chosen}
                                         guest={ready && !user}
-                                        loginHref={`/kirish?next=${encodeURIComponent(`${path}?${PARAM}=${active}`)}`}
+                                        single={single}
+                                        loginHref={`/kirish?next=${encodeURIComponent(`${path}?${PARAM}=${current}`)}`}
                                     />
                                 </div>
                             </motion.header>
                         </AnimatePresence>
 
-                        {options.length > 8 && (
-                            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+                        {searchable && (
+                            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
                                 <div className="relative flex-1 sm:max-w-sm">
                                     <Icon
                                         name="search"
@@ -424,7 +344,7 @@ export function ContestBoard({ initial }: { initial: Poll }) {
                         {visible.length ? (
                             <motion.ol
                                 key={nomination.id}
-                                className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
+                                className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4"
                             >
                                 {visible.slice(0, limit).map((option, index) => (
                                     <LeaderCard
@@ -449,9 +369,7 @@ export function ContestBoard({ initial }: { initial: Poll }) {
                                     {nominationEmoji(nomination)}
                                 </span>
                                 <p className="mt-4 text-[14px] text-muted">
-                                    {options.length
-                                        ? "Bu bo'yicha nomzod topilmadi."
-                                        : "Bu yo'nalishda hali nomzod yo'q — tez orada qo'shiladi."}
+                                    Bu bo&apos;yicha nomzod topilmadi.
                                 </p>
                             </div>
                         )}
@@ -475,6 +393,16 @@ export function ContestBoard({ initial }: { initial: Poll }) {
                 )}
             </section>
 
+            {!single && nominations.length > 0 && (
+                <LeadersPanel
+                    poll={poll}
+                    nominations={nominations}
+                    active={current}
+                    min={min}
+                    onPick={(id) => choose(id, true)}
+                />
+            )}
+
             {target && nomination && (
                 <VoteDialog
                     slug={poll.slug}
@@ -482,8 +410,12 @@ export function ContestBoard({ initial }: { initial: Poll }) {
                     reveal={reveal}
                     min={min}
                     title={`${poll.title} — ${nomination.title}`}
-                    path={`${path}?${PARAM}=${active}`}
-                    rule="Har bir yo'nalishda faqat bir marta ovoz berasiz — keyin o'zgartirib bo'lmaydi. Boshqa yo'nalishlarda ham ovoz bera olasiz."
+                    path={`${path}?${PARAM}=${current}`}
+                    rule={
+                        single
+                            ? "Har bir yo'nalishda faqat bir marta ovoz berasiz — keyin o'zgartirib bo'lmaydi."
+                            : "Har bir yo'nalishda faqat bir marta ovoz berasiz — keyin o'zgartirib bo'lmaydi. Boshqa yo'nalishlarda ham ovoz bera olasiz."
+                    }
                     tone={tone}
                     onClose={() => setTarget(null)}
                     onVoted={onVoted}
@@ -494,113 +426,25 @@ export function ContestBoard({ initial }: { initial: Poll }) {
     );
 }
 
-/** Sarlavhadagi jadval: har yo'nalish peshqadami — bosilsa o'sha yo'nalish ochiladi. */
-function LeadersPanel({
-    poll,
-    nominations,
-    active,
-    min,
-    onPick,
-}: {
-    poll: Poll;
-    nominations: PollCategory[];
-    active: number;
-    min: number;
-    onPick: (id: number) => void;
-}) {
-    return (
-        <div className="relative min-w-0 rounded-[2rem] border border-line bg-page/75 p-3 shadow-[0_30px_70px_-40px_rgba(0,0,0,0.35)] backdrop-blur sm:p-4">
-            <p className="px-2 pb-2 pt-1 text-[12px] font-medium uppercase tracking-[0.14em] text-faint">
-                {poll.is_closed ? "G'oliblar" : "Yo'nalishlar peshqadamlari"}
-            </p>
-            <ul className="space-y-1.5">
-                {nominations.map((item, index) => {
-                    const first = poll.options.find((option) => inNomination(option, item.id));
-                    const leader = poll.show_results && qualifies(first, min) ? first : null;
-                    const others = poll.options.filter((option) => inNomination(option, item.id)).slice(0, 4);
-                    const on = item.id === active;
-                    return (
-                        <li key={item.id}>
-                            <button
-                                type="button"
-                                onClick={() => onPick(item.id)}
-                                className={cn(
-                                    nominationTone(index),
-                                    "group flex w-full items-center gap-3 rounded-2xl border p-2.5 text-left transition-all duration-300",
-                                    on
-                                        ? "border-tone-line bg-tone-soft"
-                                        : "border-transparent hover:border-line hover:bg-raised",
-                                )}
-                            >
-                                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-tone-soft text-[19px] transition-transform duration-300 group-hover:scale-110">
-                                    {nominationEmoji(item)}
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-[12.5px] text-muted">{item.title}</span>
-                                    <span className="mt-0.5 block truncate text-[14px] font-semibold">
-                                        {leader ? (
-                                            leader.name
-                                        ) : item.options_count ? (
-                                            <span className="font-normal text-faint">
-                                                {item.options_count} nomzod · ovoz bering
-                                            </span>
-                                        ) : (
-                                            <span className="font-normal text-faint">Nomzodlar kutilmoqda</span>
-                                        )}
-                                    </span>
-                                </span>
-                                {leader ? (
-                                    <span className="flex shrink-0 items-center gap-2">
-                                        <span className="text-right">
-                                            <span className="block text-[14px] font-semibold tabular-nums leading-none">
-                                                <Num value={leader.votes ?? 0} />
-                                            </span>
-                                            <span className="text-[11px] text-faint">ovoz</span>
-                                        </span>
-                                        <span className="relative">
-                                            <Avatar option={leader} size={38} className="rounded-full ring-2 ring-tone/60" />
-                                            <span className="absolute -right-1 -top-1.5 grid size-4 place-items-center rounded-full bg-tone text-page">
-                                                <Icon name="trophy" size={9} />
-                                            </span>
-                                        </span>
-                                    </span>
-                                ) : others.length ? (
-                                    <span className="hidden shrink-0 items-center sm:flex">
-                                        {others.map((option, position) => (
-                                            <Avatar
-                                                key={option.id}
-                                                option={option}
-                                                size={28}
-                                                className={cn("rounded-full ring-2 ring-page", position && "-ml-2")}
-                                            />
-                                        ))}
-                                    </span>
-                                ) : null}
-                            </button>
-                        </li>
-                    );
-                })}
-            </ul>
-        </div>
-    );
-}
-
 /** Yo'nalish sarlavhasining o'ng tomoni: ovoz berilganmi, kirish kerakmi. */
 function VoteState({
     poll,
     chosen,
     guest,
+    single,
     loginHref,
 }: {
     poll: Poll;
     chosen: PollOption | null;
     guest: boolean;
+    /** Tanlovda yo'nalish bitta */
+    single: boolean;
     loginHref: string;
 }) {
     if (chosen) {
         return (
-            <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-page/80 p-2.5 pr-4">
-                <Avatar option={chosen} size={42} className="rounded-xl" />
+            <div className="flex shrink-0 items-center gap-3 rounded-2xl bg-page/80 p-2 pr-4">
+                <Avatar option={chosen} size={36} className="rounded-xl" />
                 <div className="min-w-0">
                     <p className="inline-flex items-center gap-1 text-[11.5px] font-medium uppercase tracking-[0.08em] text-tone-text">
                         <Icon name="check" size={12} strokeWidth={3} />
@@ -631,9 +475,9 @@ function VoteState({
         );
     }
     return poll.is_open ? (
-        <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-page/80 px-4 py-2 text-[13px] text-muted">
+        <span className="hidden shrink-0 items-center gap-2 rounded-full bg-page/80 px-4 py-2 text-[13px] text-muted md:inline-flex">
             <Icon name="vote" size={14} className="text-tone-text" />
-            Bu yo&apos;nalishda 1 ta ovoz berasiz
+            {single ? "1 ta ovoz berasiz" : "Bu yo'nalishda 1 ta ovoz berasiz"}
         </span>
     ) : null;
 }
@@ -683,7 +527,7 @@ function LeaderCard({
                       : "border-line hover:border-tone-line hover:shadow-[0_20px_44px_-30px_var(--tone)]",
             )}
         >
-            <div className="relative aspect-[4/5] overflow-hidden bg-tone-soft">
+            <div className="relative aspect-[4/5] overflow-hidden bg-tone-soft lg:aspect-square">
                 {option.photo ? (
                     <Img
                         src={option.photo}
