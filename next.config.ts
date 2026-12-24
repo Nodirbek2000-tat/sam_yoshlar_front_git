@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
         ],
     },
 
+    // Shriftlar nomida xesh bor — brauzer ularni bir yil qayta so'ramaydi
+    headers: async () => [
+        {
+            source: "/fonts/:file*",
+            headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+        },
+    ],
+
     // Server javoblarida versiyani ko'rsatmaymiz
     poweredByHeader: false,
 };

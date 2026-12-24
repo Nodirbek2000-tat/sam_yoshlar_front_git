@@ -1,26 +1,20 @@
 import type { Metadata } from "next";
-import { Inter, Sora } from "next/font/google";
 import { Suspense } from "react";
+import { preload } from "react-dom";
 
 import { FxScript } from "@/components/fx-script";
 import { NavProgress } from "@/components/nav-progress";
 import { ThemeProvider } from "@/components/theme/provider";
 
+import "./fonts.css";
 import "./globals.css";
 
-const inter = Inter({
-    variable: "--font-inter",
-    subsets: ["latin", "latin-ext"],
-    display: "swap",
-});
-
-// Sarlavhalar uchun alohida shrift — matndan ajralib tursin
-const sora = Sora({
-    variable: "--font-display",
-    subsets: ["latin"],
-    weight: ["600", "700"],
-    display: "swap",
-});
+/** Har sahifada kerak bo'ladigan shriftlar — oldindan yuklanadi (qolgani `fonts.css` da) */
+const PRELOADED_FONTS = [
+    "/fonts/inter-latin-83afe278.woff2",
+    "/fonts/inter-latin-ext-1bffadaa.woff2",
+    "/fonts/sora-latin-6bd983bd.woff2",
+];
 
 export const metadata: Metadata = {
     metadataBase: new URL("https://samarqandyoshlari.uz"),
@@ -48,12 +42,16 @@ export const metadata: Metadata = {
  * Sayt sarlavhasi `(site)` guruhida, panel esa `/nazorat` da o'z qobig'ini quradi.
  */
 export default function RootLayout({ children }: LayoutProps<"/">) {
+    for (const href of PRELOADED_FONTS) {
+        preload(href, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+    }
+
     return (
         <html
             data-scroll-behavior="smooth"
             lang="uz"
             suppressHydrationWarning
-            className={`${inter.variable} ${sora.variable} h-full antialiased`}
+            className="h-full antialiased"
         >
             <head>
                 {/* Chiqish animatsiyalari — React'dan oldin, sahifa o'qilayotganda ishlaydi */}

@@ -81,7 +81,7 @@ export function Whiteboard({
                                 <BoardIcon name={item.icon} size={22} strokeWidth={2} />
                             </span>
                             <span className="min-w-0">
-                                <span className="block text-[1.35rem] font-semibold leading-tight sm:text-[1.55rem]">
+                                <span className="block text-[1.35rem] font-bold leading-tight sm:text-[1.55rem]">
                                     {item.label}
                                 </span>
                                 <svg viewBox="0 0 120 8" preserveAspectRatio="none" aria-hidden="true" className="h-1.5 w-20 text-tone">

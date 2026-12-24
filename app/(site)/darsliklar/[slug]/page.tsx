@@ -2,7 +2,9 @@ import { Clapperboard, ChevronLeft, ChevronRight, Clock, Layers, Volume2 } from 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { preload } from "react-dom";
 
+import { HAND_FONT_FILE } from "@/components/lessons/hand-font";
 import { LessonAsk } from "@/components/lessons/lesson-ask";
 import { LessonPlayer } from "@/components/lessons/lesson-player";
 import { LessonQuiz } from "@/components/lessons/lesson-quiz";
@@ -38,6 +40,8 @@ export async function generateMetadata({ params }: PageProps<"/darsliklar/[slug]
 }
 
 export default async function LessonPage({ params }: PageProps<"/darsliklar/[slug]">) {
+    preload(HAND_FONT_FILE, { as: "font", type: "font/woff2", crossOrigin: "anonymous" });
+
     const { slug } = await params;
 
     let lesson;

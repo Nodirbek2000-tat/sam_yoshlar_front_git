@@ -1,4 +1,3 @@
-import { Caveat } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { IdeaSheet, LastWord, SoundButton } from "./qogoz-client";
@@ -13,9 +12,6 @@ import "./qogoz.css";
  * Sahnalarni `engine/world.ts` chizadi, bu yerda faqat matn: sahna ochilmasa
  * ham bo'lim oddiy o'qiladi.
  */
-
-/** Varaqdagi yozuv qo'lda yozilgandek chiqishi uchun. Faqat shu bo'limda, oldindan yuklanmaydi */
-const hand = Caveat({ variable: "--font-hand", subsets: ["latin", "latin-ext"], display: "swap", preload: false });
 
 function Scene({ name, children }: { name: string; children: ReactNode }) {
     return (
@@ -50,7 +46,7 @@ export function Qogoz() {
                 </div>
             </section>
 
-            <div data-qogoz id="samarqand" className={`${hand.variable} sh`}>
+            <div data-qogoz id="samarqand" className="sh">
                 <Scene name="qogoz">
                     <Card
                         step="Qog'oz"

@@ -1,11 +1,5 @@
-import { Caveat } from "next/font/google";
+/** Doskadagi «qo'lda yozilgan» shrift (Caveat) — `app/fonts.css` da ulangan. */
+export const handFont = { className: "hand-font" } as const;
 
-/**
- * Doskadagi «qo'lda yozilgan» shrift — faqat darslik sahifasida yuklanadi.
- * `latin-ext` — o'zbekcha ʻ va boshqa belgilar to'g'ri chiqishi uchun.
- */
-export const handFont = Caveat({
-    subsets: ["latin", "latin-ext"],
-    weight: ["500", "700"],
-    display: "swap",
-});
+/** Asosiy lotin fayli: dars sahifasi uni oldindan yuklaydi, doskadagi yozuv kechikib almashmasin */
+export const HAND_FONT_FILE = "/fonts/caveat-latin-a85fe842.woff2";
